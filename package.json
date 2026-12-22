@@ -2,17 +2,26 @@
   "name": "driveframe",
   "version": "1.0.0",
   "private": true,
-  "description": "Full-stack client photo gallery delivery studio powered by Google Drive, Sharp CDN, and PostgreSQL",
+  "description": "Full-stack React + PostgreSQL client photo gallery delivery studio powered by Google Drive and Sharp CDN",
   "main": "server.js",
   "scripts": {
+    "build": "vite build",
+    "prestart": "vite build",
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "dev:client": "vite"
   },
   "dependencies": {
     "archiver": "^8.0.0",
     "busboy": "^1.6.0",
     "nodemailer": "^7.0.0",
     "pg": "^8.13.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
     "sharp": "^0.33.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.0.1",
+    "vite": "^8.0.8"
   }
 }
