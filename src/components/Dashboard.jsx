@@ -149,7 +149,7 @@ export default function Dashboard({
             <article key={g.id} className="gal-card">
               <div className="gal-cover">
                 <img
-                  src={g.cover_url || "/picspot-demo.webp"}
+                  src={g.cover_url || "/static/examples/picspot-demo.webp"}
                   alt={g.title}
                   loading="lazy"
                 />

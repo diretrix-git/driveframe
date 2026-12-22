@@ -269,7 +269,7 @@ export default function GalleryViewer({ slug }) {
           <form className="state-card" onSubmit={handleUnlock}>
             {!lockedData.hide_branding && (
               <div style={{ marginBottom: 16 }}>
-                <img src="/logo_text.svg" alt="PicSpot" style={{ height: 26 }} />
+                <img src="/static/logo_text.svg" alt="PicSpot" style={{ height: 26 }} />
               </div>
             )}
             <h1>{lockedData.title}</h1>
@@ -331,7 +331,7 @@ export default function GalleryViewer({ slug }) {
           <div className="brand-group">
             {!gallery.hide_branding && (
               <a className="brand-logo" href="/">
-                <img src="/logo_bg.svg" alt="DriveFrame" />
+                <img src="/static/logo_bg.svg" alt="DriveFrame" />
                 <span>PicSpot</span>
               </a>
             )}

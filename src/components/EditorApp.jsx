@@ -124,7 +124,7 @@ export default function EditorApp() {
         <div className="topbar-inner">
           <div className="top-left">
             <a href="/" className="logo-link">
-              <img src="/logo_text.svg" alt="DriveFrame" />
+              <img src="/static/logo_text.svg" alt="DriveFrame" />
             </a>
             <button
               type="button"

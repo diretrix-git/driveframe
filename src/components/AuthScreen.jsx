@@ -81,7 +81,7 @@ export default function AuthScreen({
         <div className="auth-card">
           <div className="auth-brand">
             <a href="/" className="logo-link">
-              <img src="/logo_text.svg" alt="DriveFrame" />
+              <img src="/static/logo_text.svg" alt="DriveFrame" />
             </a>
           </div>
           <h1>{isReset ? "Choose a new password" : "Reset your password"}</h1>
@@ -168,7 +168,7 @@ export default function AuthScreen({
       <div className="auth-card">
         <div className="auth-brand">
           <a href="/" className="logo-link">
-            <img src="/logo_text.svg" alt="DriveFrame" />
+            <img src="/static/logo_text.svg" alt="DriveFrame" />
           </a>
         </div>
         <h1>{isLogin ? "Welcome back" : "Create your studio"}</h1>
