@@ -1,0 +1,213 @@
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const zlib = require("node:zlib");
+const { PORT, ROOT_DIR } = require("./lib/config");
+const { pool, initDb } = require("./lib/db");
+const { applySecurityHeaders } = require("./lib/security");
+const { getCurrentUser } = require("./lib/auth");
+const { handleCdnMedia, serveLocalFileWithRange } = require("./lib/cdn");
+const { handleApi } = require("./lib/api");
+
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".gif": "image/gif",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
+  ".xml": "application/xml; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+};
+
+const COMPRESSIBLE_EXTS = new Set([
+  ".html",
+  ".js",
+  ".css",
+  ".json",
+  ".webmanifest",
+  ".svg",
+  ".xml",
+  ".txt",
+]);
+
+function resolveStaticFile(pathname) {
+  let cleanPath;
+  try {
+    cleanPath = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+  if (cleanPath.includes("\0")) return null;
+
+  if (cleanPath === "/editor" || cleanPath === "/editor/") {
+    return path.join(ROOT_DIR, "editor", "index.html");
+  }
+  if (cleanPath.startsWith("/editor/") && !path.extname(cleanPath)) {
+    return path.join(ROOT_DIR, "editor", "index.html");
+  }
+  if (cleanPath === "/gallery" || cleanPath.startsWith("/gallery/")) {
+    if (!path.extname(cleanPath)) {
+      return path.join(ROOT_DIR, "gallery", "index.html");
+    }
+  }
+
+  const safePath = path.normalize(cleanPath).replace(/^(\.\.[/\\])+/, "");
+  const fullPath = path.join(ROOT_DIR, safePath);
+  if (!fullPath.startsWith(ROOT_DIR)) return null;
+
+  // Prevent serving internal backend code, .env, or package manifests directly
+  const rel = path.relative(ROOT_DIR, fullPath);
+  const topSeg = rel.split(path.sep)[0];
+  if (
+    [
+      "lib",
+      "node_modules",
+      "cache",
+      ".git",
+      ".env",
+      ".env.example",
+      "server.js",
+      "package.json",
+      "package-lock.json",
+    ].includes(topSeg)
+  ) {
+    return null;
+  }
+
+  if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
+    return fullPath;
+  }
+
+  const indexInDir = path.join(fullPath, "index.html");
+  if (fs.existsSync(indexInDir) && fs.statSync(indexInDir).isFile()) {
+    return indexInDir;
+  }
+
+  if (!path.extname(cleanPath)) {
+    const rootIndex = path.join(ROOT_DIR, "index.html");
+    if (fs.existsSync(rootIndex)) return rootIndex;
+  }
+
+  return null;
+}
+
+function serveCompressedOrStatic(req, res, filePath) {
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType = MIME_TYPES[ext] || "application/octet-stream";
+  const stat = fs.statSync(filePath);
+  const etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  const isHtml = ext === ".html";
+  const cacheControl = isHtml
+    ? "no-cache"
+    : "public, max-age=86400";
+
+  if (!req.headers.range && req.headers["if-none-match"] === etag) {
+    res.writeHead(304, { ETag: etag, "Cache-Control": cacheControl });
+    res.end();
+    return;
+  }
+
+  if (COMPRESSIBLE_EXTS.has(ext) && stat.size > 1024 && stat.size < 5 * 1024 * 1024) {
+    const acceptEnc = String(req.headers["accept-encoding"] || "");
+    if (acceptEnc.includes("br") || acceptEnc.includes("gzip")) {
+      const raw = fs.readFileSync(filePath);
+      const useBr = acceptEnc.includes("br");
+      const out = useBr
+        ? zlib.brotliCompressSync(raw, {
+            params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 },
+          })
+        : zlib.gzipSync(raw);
+      res.writeHead(200, {
+        "Content-Type": contentType,
+        "Content-Encoding": useBr ? "br" : "gzip",
+        "Content-Length": out.length,
+        "Cache-Control": cacheControl,
+        ETag: etag,
+        Vary: "Accept-Encoding",
+      });
+      res.end(out);
+      return;
+    }
+  }
+
+  serveLocalFileWithRange(req, res, filePath, contentType, cacheControl);
+}
+
+async function start() {
+  await initDb();
+  console.log("PostgreSQL connected, schema migrated, and demo galleries ready.");
+
+  const server = http.createServer(async (req, res) => {
+    applySecurityHeaders(res);
+    const urlObj = new URL(
+      req.url || "/",
+      `http://${req.headers.host || "localhost"}`
+    );
+    const pathname = urlObj.pathname;
+
+    if (pathname.startsWith("/api/")) {
+      await handleApi(req, res, pathname, urlObj);
+      return;
+    }
+
+    const cdnMatch = pathname.match(/^\/cdn\/media\/([^/]+)$/);
+    if (cdnMatch) {
+      const currentUser = await getCurrentUser(req);
+      await handleCdnMedia(
+        req,
+        res,
+        decodeURIComponent(cdnMatch[1]),
+        urlObj,
+        currentUser
+      );
+      return;
+    }
+
+    const filePath = resolveStaticFile(pathname);
+    if (!filePath) {
+      res.writeHead(404, { "Content-Type": "text/plain" });
+      res.end("Not Found");
+      return;
+    }
+
+    serveCompressedOrStatic(req, res, filePath);
+  });
+
+  server.listen(PORT, () => {
+    console.log(`Server listening at http://localhost:${PORT}`);
+  });
+
+  let shuttingDown = false;
+  const shutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`Received ${signal}, shutting down gracefully...`);
+    server.close(async () => {
+      try {
+        await pool.end();
+      } catch {}
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 5000).unref();
+  };
+
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
+}
+
+start().catch((err) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
+});
