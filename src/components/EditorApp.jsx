@@ -1,0 +1,227 @@
+import { useEffect, useRef, useState } from "react";
+import { apiRequest, setCsrfToken } from "../api/client";
+import AuthScreen from "./AuthScreen";
+import Dashboard from "./Dashboard";
+import EditorWorkspace from "./EditorWorkspace";
+import AccountIntegrations from "./AccountIntegrations";
+import DriveBrowserModal from "./DriveBrowserModal";
+
+export default function EditorApp() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const pathDriveId = window.location.pathname
+    .replace(/^\/editor\/?/, "")
+    .replace(/\/+$/, "");
+
+  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(null);
+  const [googleOAuth, setGoogleOAuth] = useState({ configured: false });
+  const [view, setView] = useState("dashboard"); // 'dashboard' | 'editor' | 'account'
+  const [galleries, setGalleries] = useState([]);
+  const [activeGalleryId, setActiveGalleryId] = useState("");
+  const [pendingDrive, setPendingDrive] = useState(
+    urlParams.get("drive") || pathDriveId || ""
+  );
+  const [resetToken] = useState(urlParams.get("reset_token") || "");
+
+  const [driveModalOpen, setDriveModalOpen] = useState(false);
+  const driveCallbackRef = useRef(null);
+
+  const [toast, setToast] = useState({ msg: "", isError: false });
+  const toastTimer = useRef(null);
+
+  function showToast(msg, isError = false) {
+    setToast({ msg, isError });
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(
+      () => setToast({ msg: "", isError: false }),
+      3000
+    );
+  }
+
+  async function refreshGalleries() {
+    const data = await apiRequest("/api/galleries");
+    setGalleries(data.galleries || []);
+  }
+
+  useEffect(() => {
+    async function init() {
+      try {
+        const data = await apiRequest("/api/auth/me");
+        setUser(data.user);
+        setCsrfToken(data.csrf_token || "");
+        setGoogleOAuth(data.google_oauth || { configured: false });
+
+        if (urlParams.get("oauth_error")) {
+          showToast(urlParams.get("oauth_error"), true);
+        } else if (urlParams.get("google_connected") === "1") {
+          showToast("Google Drive connected!");
+        }
+
+        if (data.user) {
+          await refreshGalleries();
+        }
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        setLoading(false);
+      }
+    }
+    init();
+  }, []);
+
+  function openDriveBrowser(callback) {
+    driveCallbackRef.current = callback;
+    setDriveModalOpen(true);
+  }
+
+  async function handleLogout() {
+    await apiRequest("/api/auth/logout", { method: "POST" });
+    setUser(null);
+    setCsrfToken("");
+    setGalleries([]);
+    setActiveGalleryId("");
+    setView("dashboard");
+  }
+
+  if (loading) {
+    return (
+      <div className="editor-root">
+        <div className="center-loading">
+          <div className="spinner" />
+          <p>Loading Studio Editor…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user || resetToken) {
+    return (
+      <div className="editor-root">
+        <AuthScreen
+          resetToken={resetToken}
+          pendingDrive={pendingDrive}
+          googleOAuth={googleOAuth}
+          onAuthenticated={async (nextUser, token) => {
+            setUser(nextUser);
+            setCsrfToken(token);
+            await refreshGalleries();
+            setView("dashboard");
+          }}
+          onToast={showToast}
+        />
+        {toast.msg && (
+          <div className={`toast ${toast.isError ? "error" : ""}`}>
+            {toast.msg}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="editor-root">
+      <header className="topbar">
+        <div className="topbar-inner">
+          <div className="top-left">
+            <a href="/" className="logo-link">
+              <img src="/logo_text.svg" alt="DriveFrame" />
+            </a>
+            <button
+              type="button"
+              className={`btn btn-sm ${view === "dashboard" ? "btn-primary" : ""}`}
+              onClick={async () => {
+                setView("dashboard");
+                await refreshGalleries();
+              }}
+            >
+              My Galleries
+            </button>
+            <a
+              href="/gallery/colorful-interior-by-polina-kuzovkova"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-sm"
+            >
+              Demo Gallery ↗
+            </a>
+            <button
+              type="button"
+              className={`btn btn-sm ${view === "account" ? "btn-primary" : ""}`}
+              onClick={() => setView("account")}
+            >
+              Account &amp; Integrations
+            </button>
+          </div>
+          <div className="top-right">
+            {user.google_drive_connected ? (
+              <span className="badge badge-green">Google Drive Connected</span>
+            ) : (
+              <a href="/api/auth/google" className="btn btn-sm">
+                Connect Google Drive
+              </a>
+            )}
+            <span style={{ fontSize: 13, fontWeight: 700 }}>{user.name}</span>
+            <button type="button" className="btn btn-sm" onClick={handleLogout}>
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {view === "editor" && activeGalleryId ? (
+        <EditorWorkspace
+          galleryId={activeGalleryId}
+          onBack={async () => {
+            setView("dashboard");
+            await refreshGalleries();
+          }}
+          onOpenDriveBrowser={openDriveBrowser}
+          onToast={showToast}
+        />
+      ) : view === "account" ? (
+        <main className="container">
+          <AccountIntegrations
+            user={user}
+            onUserChange={setUser}
+            onToast={showToast}
+          />
+        </main>
+      ) : (
+        <main className="container">
+          <Dashboard
+            galleries={galleries}
+            pendingDrive={pendingDrive}
+            onClearPendingDrive={() => setPendingDrive("")}
+            onOpenDriveBrowser={openDriveBrowser}
+            onGalleryCreated={(id) => {
+              setActiveGalleryId(id);
+              setView("editor");
+            }}
+            onOpenGallery={(id) => {
+              setActiveGalleryId(id);
+              setView("editor");
+            }}
+            onRefreshGalleries={refreshGalleries}
+            onToast={showToast}
+          />
+        </main>
+      )}
+
+      <DriveBrowserModal
+        isOpen={driveModalOpen}
+        onClose={() => setDriveModalOpen(false)}
+        onSelectFolder={(folderUrl, folderName) => {
+          if (typeof driveCallbackRef.current === "function") {
+            driveCallbackRef.current(folderUrl, folderName);
+          }
+        }}
+      />
+
+      {toast.msg && (
+        <div className={`toast ${toast.isError ? "error" : ""}`}>
+          {toast.msg}
+        </div>
+      )}
+    </div>
+  );
+}
