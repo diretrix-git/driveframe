@@ -51,33 +51,44 @@ function resolveStaticFile(pathname) {
   }
   if (cleanPath.includes("\0")) return null;
 
-  if (cleanPath === "/" || cleanPath === "/editor" || cleanPath === "/editor/") {
-    return path.join(ROOT_DIR, "editor", "index.html");
-  }
-  if (cleanPath.startsWith("/editor/") && !path.extname(cleanPath)) {
-    return path.join(ROOT_DIR, "editor", "index.html");
-  }
-  if (cleanPath === "/gallery" || cleanPath.startsWith("/gallery/")) {
-    if (!path.extname(cleanPath)) {
-      return path.join(ROOT_DIR, "gallery", "index.html");
+  const distIndex = path.join(ROOT_DIR, "dist", "index.html");
+  if (
+    cleanPath === "/" ||
+    cleanPath === "/editor" ||
+    cleanPath.startsWith("/editor/") ||
+    cleanPath === "/gallery" ||
+    cleanPath.startsWith("/gallery/")
+  ) {
+    if (!path.extname(cleanPath) && fs.existsSync(distIndex)) {
+      return distIndex;
     }
   }
 
   const safePath = path.normalize(cleanPath).replace(/^(\.\.[/\\])+/, "");
+  if (safePath.startsWith(`${path.sep}assets${path.sep}`) || safePath.startsWith(`assets${path.sep}`)) {
+    const distAsset = path.join(ROOT_DIR, "dist", safePath);
+    if (distAsset.startsWith(path.join(ROOT_DIR, "dist")) && fs.existsSync(distAsset) && fs.statSync(distAsset).isFile()) {
+      return distAsset;
+    }
+  }
+
   const fullPath = path.join(ROOT_DIR, safePath);
   if (!fullPath.startsWith(ROOT_DIR)) return null;
 
-  // Prevent serving internal backend code, .env, or package manifests directly
+  // Prevent serving internal backend/source files directly
   const rel = path.relative(ROOT_DIR, fullPath);
   const topSeg = rel.split(path.sep)[0];
   if (
     [
       "lib",
+      "src",
       "node_modules",
       "cache",
       ".git",
       ".env",
       ".env.example",
+      "index.html",
+      "vite.config.js",
       "server.js",
       "package.json",
       "package-lock.json",
@@ -88,11 +99,6 @@ function resolveStaticFile(pathname) {
 
   if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
     return fullPath;
-  }
-
-  const indexInDir = path.join(fullPath, "index.html");
-  if (fs.existsSync(indexInDir) && fs.statSync(indexInDir).isFile()) {
-    return indexInDir;
   }
 
   return null;
