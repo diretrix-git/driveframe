@@ -51,7 +51,7 @@ function resolveStaticFile(pathname) {
   }
   if (cleanPath.includes("\0")) return null;
 
-  if (cleanPath === "/editor" || cleanPath === "/editor/") {
+  if (cleanPath === "/" || cleanPath === "/editor" || cleanPath === "/editor/") {
     return path.join(ROOT_DIR, "editor", "index.html");
   }
   if (cleanPath.startsWith("/editor/") && !path.extname(cleanPath)) {
@@ -93,11 +93,6 @@ function resolveStaticFile(pathname) {
   const indexInDir = path.join(fullPath, "index.html");
   if (fs.existsSync(indexInDir) && fs.statSync(indexInDir).isFile()) {
     return indexInDir;
-  }
-
-  if (!path.extname(cleanPath)) {
-    const rootIndex = path.join(ROOT_DIR, "index.html");
-    if (fs.existsSync(rootIndex)) return rootIndex;
   }
 
   return null;

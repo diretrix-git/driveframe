@@ -380,7 +380,7 @@
           <div class="top-left">
             <a href="/" class="logo-link"><img src="/logo_text.svg" alt="PicSpot" /></a>
             <button type="button" class="btn btn-sm ${state.view === "dashboard" ? "btn-primary" : ""}" id="nav-dashboard">My Galleries</button>
-            <a href="/examples" class="btn btn-sm">Examples</a>
+            <a href="/gallery/colorful-interior-by-polina-kuzovkova" target="_blank" class="btn btn-sm">Demo Gallery ↗</a>
             <button type="button" class="btn btn-sm ${state.view === "account" ? "btn-primary" : ""}" id="nav-account">Account &amp; Integrations</button>
           </div>
           <div class="top-right">

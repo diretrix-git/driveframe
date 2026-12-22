@@ -61,7 +61,7 @@
 
   async function loadGallery() {
     if (!slug) {
-      app.innerHTML = `<div class="state-screen"><div class="state-card"><h1>No Gallery Selected</h1><p>Explore example client galleries or create your own in the editor.</p><a class="btn btn-primary" href="/examples">See Examples</a></div></div>`;
+      app.innerHTML = `<div class="state-screen"><div class="state-card"><h1>No Gallery Selected</h1><p>Explore example client galleries or create your own in the editor.</p><a class="btn btn-primary" href="/editor">Open Studio Editor</a></div></div>`;
       return;
     }
 
@@ -134,7 +134,7 @@
     if (!res.ok) {
       app.innerHTML = `<div class="state-screen"><div class="state-card"><h1>Gallery Not Found</h1><p>${esc(
         data.error || "We couldn't find this gallery."
-      )}</p><a class="btn btn-primary" href="/examples">See Examples</a></div></div>`;
+      )}</p><a class="btn btn-primary" href="/editor">Open Studio Editor</a></div></div>`;
       return;
     }
 
