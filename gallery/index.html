@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gallery — PicSpot</title>
+  <meta name="description" content="Client photo gallery delivered with PicSpot" />
+  <link rel="icon" type="image/svg+xml" href="/logo_bg.svg" />
+  <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/gallery/gallery.css" />
+</head>
+<body class="theme-light">
+  <div id="app">
+    <div class="state-screen">
+      <div class="spinner"></div>
+      <p>Loading gallery…</p>
+    </div>
+  </div>
+
+  <!-- Send Selection Modal -->
+  <div id="selection-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sel-modal-title">
+    <form class="modal-card" id="selection-form">
+      <div class="modal-head">
+        <h2 id="sel-modal-title">Send Favorites to Photographer</h2>
+        <button type="button" class="modal-close" id="sel-modal-close" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-sub" id="sel-modal-sub">Submit your hearted photos so your photographer can prepare retouching or prints.</p>
+      <label class="field-label" for="sel-client-name">Your Name</label>
+      <input class="input" id="sel-client-name" type="text" placeholder="e.g. Alex & Jordan" required />
+      <label class="field-label" for="sel-client-email">Your Email</label>
+      <input class="input" id="sel-client-email" type="email" placeholder="you@example.com" required />
+      <label class="field-label" for="sel-client-notes">Notes (Optional)</label>
+      <textarea class="input textarea" id="sel-client-notes" placeholder="Album picks, print sizes, or retouching notes…"></textarea>
+      <div class="error-msg" id="sel-err"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="sel-export-csv">Export CSV</button>
+        <button type="submit" class="btn btn-primary" id="sel-submit-btn">Send Selection →</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Fullscreen Lightbox -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Media viewer">
+    <button class="lb-close" id="lb-close" title="Close (Esc)" aria-label="Close">&times;</button>
+    <button class="lb-nav lb-prev" id="lb-prev" title="Previous (←)" aria-label="Previous">&#8249;</button>
+    <div class="lb-stage" id="lb-stage"></div>
+    <button class="lb-nav lb-next" id="lb-next" title="Next (→)" aria-label="Next">&#8250;</button>
+    <div class="lb-bar">
+      <div class="lb-meta">
+        <div class="lb-title" id="lb-title"></div>
+        <div class="lb-caption" id="lb-caption"></div>
+      </div>
+      <div class="lb-actions">
+        <button class="lb-btn" id="lb-like" type="button">
+          <span class="heart">♡</span>
+          <span id="lb-like-count">0</span>
+        </button>
+        <a class="lb-btn" id="lb-download" href="#" download>↓ Original</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="gal-toast" class="gal-toast hidden"></div>
+  <script src="/gallery/gallery.js"></script>
+</body>
+</html>
