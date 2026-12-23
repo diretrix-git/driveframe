@@ -201,6 +201,16 @@ export default function AccountIntegrations({ user, onUserChange, onToast }) {
         </div>
       ) : (
         <>
+          {intg.can_manage === false ? (
+            <div className="card" style={{ marginBottom: 18 }}>
+              <h3 style={{ margin: "0 0 6px" }}>Server Credentials</h3>
+              <p style={{ fontSize: 13, color: "var(--muted)", margin: 0 }}>
+                Only the studio admin can change Google OAuth and SMTP settings.
+                Google sign-in: {intg.google.configured ? "configured" : "not configured"}
+                {" · "}Email delivery: {intg.smtp.configured ? "SMTP configured" : "local outbox only"}.
+              </p>
+            </div>
+          ) : (
           <form
             className="card"
             style={{ marginBottom: 18 }}
@@ -324,6 +334,7 @@ export default function AccountIntegrations({ user, onUserChange, onToast }) {
               Save Integration Settings
             </button>
           </form>
+          )}
 
           <div className="card">
             <h3 style={{ margin: "0 0 10px" }}>
