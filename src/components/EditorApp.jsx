@@ -21,7 +21,7 @@ export default function EditorApp() {
   const [pendingDrive, setPendingDrive] = useState(
     urlParams.get("drive") || pathDriveId || ""
   );
-  const [resetToken] = useState(urlParams.get("reset_token") || "");
+  const [resetToken, setResetToken] = useState(urlParams.get("reset_token") || "");
 
   const [driveModalOpen, setDriveModalOpen] = useState(false);
   const driveCallbackRef = useRef(null);
@@ -102,6 +102,7 @@ export default function EditorApp() {
           pendingDrive={pendingDrive}
           googleOAuth={googleOAuth}
           onAuthenticated={async (nextUser, token) => {
+            setResetToken("");
             setUser(nextUser);
             setCsrfToken(token);
             await refreshGalleries();

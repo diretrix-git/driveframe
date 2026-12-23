@@ -14,6 +14,7 @@ export default function EditorWorkspace({
   const [mobileShowPreview, setMobileShowPreview] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [draggedIdx, setDraggedIdx] = useState(null);
+  const draggedIdxRef = useRef(null);
   const [dropTargetIdx, setDropTargetIdx] = useState(null);
   const [dragFilesOver, setDragFilesOver] = useState(false);
 
@@ -319,7 +320,7 @@ export default function EditorWorkspace({
         }
       );
       setGallery(data.gallery);
-      syncFormsFromGallery(data.gallery);
+      setPrivacy((prev) => ({ ...prev, privacy: "public", password: "" }));
       onToast("Password removed");
     } catch (err) {
       onToast(err.message, true);
@@ -593,24 +594,36 @@ export default function EditorWorkspace({
                           e.preventDefault();
                           return;
                         }
+                        draggedIdxRef.current = idx;
                         setDraggedIdx(idx);
                         e.dataTransfer.effectAllowed = "move";
+                        try {
+                          e.dataTransfer.setData("text/plain", String(idx));
+                        } catch {}
                       }}
                       onDragEnd={() => {
+                        draggedIdxRef.current = null;
                         setDraggedIdx(null);
                         setDropTargetIdx(null);
                       }}
                       onDragOver={(e) => {
-                        if (draggedIdx === null) return;
+                        if (draggedIdxRef.current === null) return;
                         e.preventDefault();
-                        setDropTargetIdx(idx);
+                        e.dataTransfer.dropEffect = "move";
+                        if (dropTargetIdx !== idx) setDropTargetIdx(idx);
                       }}
                       onDragLeave={() => setDropTargetIdx(null)}
                       onDrop={(e) => {
-                        if (draggedIdx === null) return;
+                        const from =
+                          draggedIdxRef.current !== null
+                            ? draggedIdxRef.current
+                            : Number(e.dataTransfer.getData("text/plain"));
+                        if (Number.isNaN(from) || from === null) return;
                         e.preventDefault();
+                        draggedIdxRef.current = null;
+                        setDraggedIdx(null);
                         setDropTargetIdx(null);
-                        reorderItem(draggedIdx, idx);
+                        reorderItem(from, idx);
                       }}
                     >
                       <div className="item-thumb">
@@ -645,6 +658,7 @@ export default function EditorWorkspace({
                             src={it.cdn_url ? `${it.cdn_url}?w=360` : it.url}
                             alt={it.title || it.filename}
                             loading="lazy"
+                            draggable={false}
                           />
                         )}
                       </div>
@@ -892,15 +906,28 @@ export default function EditorWorkspace({
                 </div>
                 <div className="field">
                   <label htmlFor="p-expires">Expiration Date</label>
-                  <input
-                    className="input"
-                    id="p-expires"
-                    type="date"
-                    value={privacy.expires_at}
-                    onChange={(e) =>
-                      setPrivacy({ ...privacy, expires_at: e.target.value })
-                    }
-                  />
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <input
+                      className="input"
+                      id="p-expires"
+                      type="date"
+                      value={privacy.expires_at}
+                      onChange={(e) =>
+                        setPrivacy({ ...privacy, expires_at: e.target.value })
+                      }
+                    />
+                    {privacy.expires_at && (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() =>
+                          setPrivacy({ ...privacy, expires_at: "" })
+                        }
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="field" style={{ gridColumn: "1 / -1" }}>
                   <label htmlFor="p-password">
@@ -1420,11 +1447,11 @@ export default function EditorWorkspace({
 
         <section className="editor-preview-pane">
           <div className="preview-toolbar">
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <strong style={{ fontSize: 12 }}>Live Preview</strong>
-              <span className="badge">/gallery/{gallery.slug}</span>
+            <div className="preview-toolbar-title">
+              <strong style={{ fontSize: 12, whiteSpace: "nowrap" }}>Live Preview</strong>
+              <span className="badge preview-slug-badge">/gallery/{gallery.slug}</span>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <div className="preview-toolbar-actions">
               <button
                 type="button"
                 className={`btn btn-sm ${
