@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { formatMediaDetails } from "../utils/mediaMeta";
 
 function toEmbedUrl(url) {
   const yt = String(url || "").match(
@@ -17,6 +18,7 @@ export default function GalleryViewer({ slug }) {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
   const [expiredData, setExpiredData] = useState(null);
+  const [privateData, setPrivateData] = useState(null);
   const [lockedData, setLockedData] = useState(null);
   const [unlockPw, setUnlockPw] = useState("");
   const [unlockErr, setUnlockErr] = useState("");
@@ -47,6 +49,7 @@ export default function GalleryViewer({ slug }) {
     setLoading(true);
     setErrorMsg("");
     setExpiredData(null);
+    setPrivateData(null);
     setLockedData(null);
     if (!slug) {
       setErrorMsg("No gallery selected.");
@@ -63,6 +66,12 @@ export default function GalleryViewer({ slug }) {
     if (res.status === 410 && data.expired) {
       document.title = `${data.title || "Gallery"} (Expired)`;
       setExpiredData(data);
+      setLoading(false);
+      return;
+    }
+    if (res.status === 403 && data.private) {
+      document.title = data.title || "Private Gallery";
+      setPrivateData(data);
       setLoading(false);
       return;
     }
@@ -226,7 +235,7 @@ export default function GalleryViewer({ slug }) {
   }
 
   const themeClass =
-    (lockedData?.theme || gallery?.theme) === "dark"
+    (privateData?.theme || lockedData?.theme || gallery?.theme) === "dark"
       ? "theme-dark"
       : "theme-light";
 
@@ -262,6 +271,25 @@ export default function GalleryViewer({ slug }) {
     );
   }
 
+  if (privateData) {
+    return (
+      <div className={`gallery-root ${themeClass}`}>
+        <div className="state-screen">
+          <div className="state-card">
+            <h1>Private Gallery</h1>
+            <p>
+              <strong>{privateData.title || "This gallery"}</strong> is set to
+              private. Only the signed-in studio owner can view it.
+            </p>
+            <a className="btn btn-primary btn-pill" href="/editor">
+              Sign In / Open Studio Editor
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (lockedData) {
     return (
       <div className={`gallery-root ${themeClass}`}>
@@ -269,7 +297,7 @@ export default function GalleryViewer({ slug }) {
           <form className="state-card" onSubmit={handleUnlock}>
             {!lockedData.hide_branding && (
               <div style={{ marginBottom: 16 }}>
-                <img src="/static/logo_text.svg" alt="PicSpot" style={{ height: 26 }} />
+                <img src="/static/logo_text.svg" alt="DriveFrame" style={{ height: 26 }} />
               </div>
             )}
             <h1>{lockedData.title}</h1>
@@ -332,7 +360,7 @@ export default function GalleryViewer({ slug }) {
             {!gallery.hide_branding && (
               <a className="brand-logo" href="/">
                 <img src="/static/logo_bg.svg" alt="DriveFrame" />
-                <span>PicSpot</span>
+                <span>DriveFrame</span>
               </a>
             )}
             {!gallery.hide_branding && gallery.brand_name && (
@@ -491,7 +519,7 @@ export default function GalleryViewer({ slug }) {
                     ) : base.startsWith("/cdn/media/") ? (
                       <img
                         src={`${base}?w=640`}
-                        srcSet={`${base}?w=360 360w, ${base}?w=640 640w, ${base}?w=960 960w, ${base}?w=1400 1400w`}
+                        srcSet={`${base}?w=360 360w, ${base}?w=640 640w, ${base}?w=960 960w`}
                         sizes="(max-width: 580px) 100vw, (max-width: 960px) 50vw, 33vw"
                         width={item.width || undefined}
                         height={item.height || undefined}
@@ -589,7 +617,7 @@ export default function GalleryViewer({ slug }) {
 
       {!gallery.hide_branding && (
         <footer className="gal-footer">
-          Delivered with <strong>PicSpot</strong> ·{" "}
+          Delivered with <strong>DriveFrame</strong> ·{" "}
           <a href="/">Create your own Google Drive gallery</a>
         </footer>
       )}
@@ -760,6 +788,14 @@ export default function GalleryViewer({ slug }) {
                 {activeLbItem.title || activeLbItem.filename || ""}
               </div>
               <div className="lb-caption">{activeLbItem.caption || ""}</div>
+              {formatMediaDetails(activeLbItem) && (
+                <div
+                  className="lb-caption"
+                  style={{ opacity: 0.78, fontSize: 12, marginTop: 2 }}
+                >
+                  {formatMediaDetails(activeLbItem)}
+                </div>
+              )}
             </div>
             <div className="lb-actions">
               {gallery.allow_likes && (

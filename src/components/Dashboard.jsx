@@ -13,6 +13,7 @@ export default function Dashboard({
 }) {
   const [title, setTitle] = useState("");
   const [driveUrl, setDriveUrl] = useState(pendingDrive || "");
+  const [privacy, setPrivacy] = useState("public");
   const [creating, setCreating] = useState(false);
 
   const totalViews = galleries.reduce((s, g) => s + (g.views_count || 0), 0);
@@ -32,10 +33,12 @@ export default function Dashboard({
         body: JSON.stringify({
           title: title.trim(),
           drive_folder_url: driveUrl.trim(),
+          privacy,
         }),
       });
       setTitle("");
       setDriveUrl("");
+      setPrivacy("public");
       onClearPendingDrive();
       window.history.replaceState({}, "", "/editor");
       await onRefreshGalleries();
@@ -118,6 +121,17 @@ export default function Dashboard({
           value={driveUrl}
           onChange={(e) => setDriveUrl(e.target.value)}
         />
+        <select
+          className="select"
+          aria-label="Gallery visibility"
+          value={privacy}
+          onChange={(e) => setPrivacy(e.target.value)}
+        >
+          <option value="public">🌐 Public</option>
+          <option value="unlisted">🔗 Unlisted</option>
+          <option value="private">🔒 Private (Only Me)</option>
+          <option value="password">🔑 Password</option>
+        </select>
         <button
           type="button"
           className="btn"
@@ -154,7 +168,13 @@ export default function Dashboard({
                   loading="lazy"
                 />
                 <span className="privacy-pill">
-                  {g.privacy === "password" ? "🔒 Password" : g.privacy}
+                  {g.privacy === "password"
+                    ? "🔑 Password"
+                    : g.privacy === "private"
+                    ? "🔒 Private"
+                    : g.privacy === "unlisted"
+                    ? "🔗 Unlisted"
+                    : "🌐 Public"}
                 </span>
               </div>
               <div className="gal-body">

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { apiRequest, uploadMultipartWithProgress } from "../api/client";
+import { formatMediaDetails } from "../utils/mediaMeta";
 
 export default function EditorWorkspace({
   galleryId,
@@ -686,6 +687,14 @@ export default function EditorWorkspace({
                           </span>
                           <span>Drag ⠿</span>
                         </div>
+                        {formatMediaDetails(it) && (
+                          <div
+                            className="item-stats"
+                            style={{ fontSize: 11, opacity: 0.85 }}
+                          >
+                            <span>{formatMediaDetails(it)}</span>
+                          </div>
+                        )}
                         <div className="item-btns">
                           <button
                             type="button"
@@ -846,7 +855,7 @@ export default function EditorWorkspace({
 
               <div className="toggle-row">
                 <div>
-                  <strong>Remove PicSpot Branding</strong>
+                  <strong>Remove DriveFrame Branding</strong>
                   <span>
                     Show only your studio name in the gallery header &amp;
                     footer.
@@ -900,7 +909,8 @@ export default function EditorWorkspace({
                     }
                   >
                     <option value="public">Public (Anyone with link)</option>
-                    <option value="unlisted">Unlisted</option>
+                    <option value="unlisted">Unlisted (Hidden from directory)</option>
+                    <option value="private">Private (Only Me)</option>
                     <option value="password">Password Protected</option>
                   </select>
                 </div>
