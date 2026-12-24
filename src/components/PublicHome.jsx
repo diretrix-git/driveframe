@@ -92,12 +92,12 @@ export default function PublicHome() {
   const sliderRef = useRef(null);
 
   const sliderPhotos = [
-    { src: "/uploads/demo/colorful-interior-by-polina-kuzovkova-0.webp", name: "IMG_9720.JPG" },
-    { src: "/uploads/demo/colorful-interior-by-polina-kuzovkova-1.webp", name: "IMG_9721.JPG" },
-    { src: "/uploads/demo/colorful-interior-by-polina-kuzovkova-2.webp", name: "IMG_9722.JPG" },
-    { src: "/uploads/demo/colorful-interior-by-polina-kuzovkova-3.webp", name: "IMG_9723.JPG" },
-    { src: "/uploads/demo/colorful-interior-by-polina-kuzovkova-4.webp", name: "IMG_9724.JPG" },
-    { src: "/uploads/demo/colorful-interior-by-polina-kuzovkova-5.webp", name: "IMG_9725.JPG" },
+    { src: "/static/slider/interior-1.webp", name: "IMG_9720.JPG" },
+    { src: "/static/slider/interior-2.webp", name: "IMG_9721.JPG" },
+    { src: "/static/slider/interior-3.webp", name: "IMG_9722.JPG" },
+    { src: "/static/slider/interior-4.webp", name: "IMG_9723.JPG" },
+    { src: "/static/slider/interior-5.webp", name: "IMG_9724.JPG" },
+    { src: "/static/slider/interior-6.webp", name: "IMG_9725.JPG" },
   ];
 
   async function loadPublic() {
