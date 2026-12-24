@@ -41,7 +41,7 @@ export default function LegalPage({ type }) {
               fontSize: 14,
             }}
           >
-            ← Back to ShutterSync
+            ← Back to DriveFrame
           </a>
           <div style={{ display: "flex", gap: 14, fontSize: 14 }}>
             <a
@@ -75,7 +75,7 @@ export default function LegalPage({ type }) {
             </p>
             <h2>1. Information We Collect</h2>
             <p>
-              ShutterSync collects only the information needed to operate your
+              DriveFrame collects only the information needed to operate your
               photo and video galleries: your name, email address, hashed
               password (if using email/password login), and—when you choose to
               connect Google—your Google account email and encrypted OAuth
@@ -83,7 +83,7 @@ export default function LegalPage({ type }) {
             </p>
             <h2>2. Google Drive &amp; Media</h2>
             <p>
-              When you sync a Google Drive folder, ShutterSync stores file
+              When you sync a Google Drive folder, DriveFrame stores file
               metadata (filenames, dimensions, sizes, and Drive file IDs) in our
               PostgreSQL database and temporarily caches resized image variants
               to serve galleries quickly. We never sell or share your media or
@@ -115,7 +115,7 @@ export default function LegalPage({ type }) {
             </p>
             <h2>1. Use of Service</h2>
             <p>
-              ShutterSync is a client photo and video gallery delivery studio. By
+              DriveFrame is a client photo and video gallery delivery studio. By
               creating an account or viewing a gallery, you agree to use the
               service lawfully and respect the intellectual property and
               privacy rights of the photographers and content owners.
@@ -129,7 +129,7 @@ export default function LegalPage({ type }) {
             </p>
             <h2>3. Availability &amp; Backups</h2>
             <p>
-              ShutterSync is provided &ldquo;as is&rdquo; without warranties of
+              DriveFrame is provided &ldquo;as is&rdquo; without warranties of
               uninterrupted uptime. Keep your original photos and videos backed
               up in Google Drive or your own storage.
             </p>

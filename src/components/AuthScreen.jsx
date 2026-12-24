@@ -81,7 +81,7 @@ export default function AuthScreen({
         <div className="auth-card">
           <div className="auth-brand">
             <a href="/" className="logo-link">
-              <img src="/static/logo_text.svg?v=3" alt="ShutterSync" />
+              <img src="/static/logo_text.svg?v=4" alt="DriveFrame" />
             </a>
           </div>
           <h1>{isReset ? "Choose a new password" : "Reset your password"}</h1>
@@ -168,7 +168,7 @@ export default function AuthScreen({
       <div className="auth-card">
         <div className="auth-brand">
           <a href="/" className="logo-link">
-            <img src="/static/logo_text.svg?v=3" alt="ShutterSync" />
+            <img src="/static/logo_text.svg?v=4" alt="DriveFrame" />
           </a>
         </div>
         <h1>{isLogin ? "Welcome back" : "Create your studio"}</h1>
@@ -284,14 +284,14 @@ export default function AuthScreen({
 
         <div className="demo-hint">
           <span>
-            Demo: <strong>demo@shuttersync.local</strong> / <strong>demo1234</strong>
+            Demo: <strong>demo@driveframe.local</strong> / <strong>demo1234</strong>
           </span>
           <button
             type="button"
             className="btn btn-sm"
             onClick={() => {
               setMode("login");
-              setEmail("demo@shuttersync.local");
+              setEmail("demo@driveframe.local");
               setPassword("demo1234");
             }}
           >

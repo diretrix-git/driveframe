@@ -855,7 +855,7 @@ export default function EditorWorkspace({
 
               <div className="toggle-row">
                 <div>
-                  <strong>Remove ShutterSync Branding</strong>
+                  <strong>Remove DriveFrame Branding</strong>
                   <span>
                     Show only your studio name in the gallery header &amp;
                     footer.

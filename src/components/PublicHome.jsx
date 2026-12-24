@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function PublicHome() {
   const [galleries, setGalleries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [splitPct, setSplitPct] = useState(50);
+  const [dragging, setDragging] = useState(false);
+  const sliderRef = useRef(null);
 
   async function loadPublic() {
     setLoading(true);
@@ -25,6 +27,15 @@ export default function PublicHome() {
     loadPublic();
   }, []);
 
+  function updateSplitFromClientX(clientX) {
+    const el = sliderRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width) return;
+    const pct = ((clientX - rect.left) / rect.width) * 100;
+    setSplitPct(Math.max(8, Math.min(92, Math.round(pct * 10) / 10)));
+  }
+
   const heroImages = [
     "/static/examples/colorful-interior.webp",
     "/static/examples/modern-wooden-house.webp",
@@ -36,13 +47,22 @@ export default function PublicHome() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#f8fafc", color: "#0f172a" }}>
-      {/* Floating Pill Navbar */}
-      <div style={{ padding: "20px 20px 0" }}>
+      {/* Sticky Floating Pill Navbar */}
+      <div
+        style={{
+          position: "sticky",
+          top: 16,
+          zIndex: 40,
+          padding: "16px 20px 0",
+        }}
+      >
         <header
           style={{
             maxWidth: 1120,
             margin: "0 auto",
-            background: "#ffffff",
+            background: "rgba(255, 255, 255, 0.92)",
+            backdropFilter: "blur(10px)",
+            WebkitBackdropFilter: "blur(10px)",
             border: "1px solid #e2e8f0",
             borderRadius: 18,
             padding: "12px 20px",
@@ -50,7 +70,7 @@ export default function PublicHome() {
             alignItems: "center",
             justifyContent: "space-between",
             gap: 16,
-            boxShadow: "0 4px 20px rgba(15, 23, 42, 0.04)",
+            boxShadow: "0 8px 28px rgba(15, 23, 42, 0.06)",
             flexWrap: "wrap",
           }}
         >
@@ -63,8 +83,8 @@ export default function PublicHome() {
             }}
           >
             <img
-              src="/static/logo_text.svg?v=3"
-              alt="ShutterSync"
+              src="/static/logo_text.svg?v=4"
+              alt="DriveFrame"
               style={{ height: 26, display: "block" }}
             />
           </a>
@@ -214,6 +234,28 @@ export default function PublicHome() {
         {/* Interactive Before / After Comparison Slider */}
         <div>
           <div
+            ref={sliderRef}
+            role="slider"
+            aria-label="Compare Google Drive vs DriveFrame"
+            aria-valuemin={8}
+            aria-valuemax={92}
+            aria-valuenow={Math.round(splitPct)}
+            tabIndex={0}
+            onPointerDown={(e) => {
+              setDragging(true);
+              e.currentTarget.setPointerCapture(e.pointerId);
+              updateSplitFromClientX(e.clientX);
+            }}
+            onPointerMove={(e) => {
+              if (!dragging) return;
+              updateSplitFromClientX(e.clientX);
+            }}
+            onPointerUp={() => setDragging(false)}
+            onPointerCancel={() => setDragging(false)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft") setSplitPct((p) => Math.max(8, p - 5));
+              if (e.key === "ArrowRight") setSplitPct((p) => Math.min(92, p + 5));
+            }}
             style={{
               position: "relative",
               borderRadius: 16,
@@ -223,9 +265,11 @@ export default function PublicHome() {
               boxShadow: "0 20px 50px rgba(15, 23, 42, 0.1)",
               aspectRatio: "16 / 10",
               userSelect: "none",
+              touchAction: "none",
+              cursor: "ew-resize",
             }}
           >
-            {/* Right Layer: Google Drive + ShutterSync Masonry */}
+            {/* Right Layer: Google Drive + DriveFrame Masonry */}
             <div
               style={{
                 position: "absolute",
@@ -235,6 +279,7 @@ export default function PublicHome() {
                 display: "grid",
                 gridTemplateColumns: "repeat(3, 1fr)",
                 gap: 8,
+                pointerEvents: "none",
               }}
             >
               {heroImages.map((src, i) => (
@@ -242,6 +287,7 @@ export default function PublicHome() {
                   key={i}
                   src={src}
                   alt=""
+                  draggable={false}
                   style={{
                     width: "100%",
                     height: "100%",
@@ -263,6 +309,7 @@ export default function PublicHome() {
                 display: "flex",
                 flexDirection: "column",
                 gap: 10,
+                pointerEvents: "none",
               }}
             >
               <div
@@ -320,6 +367,7 @@ export default function PublicHome() {
                     <img
                       src={src}
                       alt=""
+                      draggable={false}
                       style={{
                         width: "100%",
                         flex: 1,
@@ -368,25 +416,6 @@ export default function PublicHome() {
                 ‹›
               </div>
             </div>
-
-            {/* Range Input Overlay */}
-            <input
-              type="range"
-              min={10}
-              max={90}
-              value={splitPct}
-              aria-label="Compare Google Drive vs ShutterSync"
-              onChange={(e) => setSplitPct(Number(e.target.value))}
-              style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                opacity: 0,
-                cursor: "ew-resize",
-                margin: 0,
-              }}
-            />
           </div>
           <div
             style={{
@@ -398,7 +427,7 @@ export default function PublicHome() {
             }}
           >
             <span>Google Drive</span>
-            <span>Google Drive + ShutterSync</span>
+            <span>Google Drive + DriveFrame</span>
           </div>
         </div>
       </section>
@@ -501,7 +530,7 @@ export default function PublicHome() {
         className="gal-footer"
         style={{ padding: "24px 20px", textAlign: "center" }}
       >
-        <strong>ShutterSync</strong> · <a href="/editor">Studio Editor</a> ·{" "}
+        <strong>DriveFrame</strong> · <a href="/editor">Studio Editor</a> ·{" "}
         <a href="/privacy">Privacy Policy</a> ·{" "}
         <a href="/terms">Terms of Service</a>
       </footer>
