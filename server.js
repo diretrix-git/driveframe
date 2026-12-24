@@ -54,6 +54,7 @@ function resolveStaticFile(pathname) {
   const distIndex = path.join(ROOT_DIR, "dist", "index.html");
   if (
     cleanPath === "/" ||
+    cleanPath === "/examples" ||
     cleanPath === "/editor" ||
     cleanPath.startsWith("/editor/") ||
     cleanPath === "/gallery" ||
@@ -112,9 +113,11 @@ function serveCompressedOrStatic(req, res, filePath) {
   const stat = fs.statSync(filePath);
   const etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
   const isHtml = ext === ".html";
-  const cacheControl = isHtml
-    ? "no-cache"
-    : "public, max-age=86400";
+  const isStaticSvg = ext === ".svg" && !filePath.includes(`${path.sep}dist${path.sep}assets${path.sep}`);
+  const cacheControl =
+    isHtml || isStaticSvg
+      ? "no-cache"
+      : "public, max-age=86400";
 
   if (!req.headers.range && req.headers["if-none-match"] === etag) {
     res.writeHead(304, { ETag: etag, "Cache-Control": cacheControl });

@@ -319,7 +319,7 @@ export default function GalleryViewer({ slug }) {
           <form className="state-card" onSubmit={handleUnlock}>
             {!lockedData.hide_branding && (
               <div style={{ marginBottom: 16 }}>
-                <img src="/static/logo_text.svg" alt="DriveFrame" style={{ height: 26 }} />
+                <img src="/static/logo_text.svg?v=2" alt="DriveFrame" style={{ height: 26 }} />
               </div>
             )}
             <h1>{lockedData.title}</h1>

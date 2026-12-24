@@ -29,7 +29,7 @@ export default function PublicHome() {
       <header className="topbar">
         <a className="brand" href="/">
           <img
-            src="/static/logo_text.svg"
+            src="/static/logo_text.svg?v=2"
             alt="DriveFrame"
             style={{ height: 26 }}
           />
