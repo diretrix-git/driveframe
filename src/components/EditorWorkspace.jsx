@@ -694,7 +694,7 @@ export default function EditorWorkspace({
                           </div>
                         ) : (
                           <img
-                            src={it.cdn_url ? `${it.cdn_url}?w=360` : it.url}
+                            src={it.cdn_url ? `${it.cdn_url}?w=360${it.size_bytes ? `&v=${it.size_bytes}` : ""}` : it.url}
                             alt={it.title || it.filename}
                             loading="lazy"
                             draggable={false}

@@ -154,7 +154,8 @@ export default function GalleryViewer({ slug }) {
       const it = items[idx];
       if (!it || it.type === "video") continue;
       const base = it.cdn_url || it.url || "";
-      const src = base.startsWith("/cdn/media/") ? `${base}?w=1400` : base;
+      const v = it.size_bytes ? `&v=${it.size_bytes}` : "";
+      const src = base.startsWith("/cdn/media/") ? `${base}?w=1400${v}` : base;
       if (src) {
         const img = new Image();
         img.src = src;
@@ -640,8 +641,8 @@ export default function GalleryViewer({ slug }) {
                       )
                     ) : base.startsWith("/cdn/media/") ? (
                       <img
-                        src={`${base}?w=640`}
-                        srcSet={`${base}?w=360 360w, ${base}?w=640 640w, ${base}?w=960 960w`}
+                        src={`${base}?w=640${item.size_bytes ? `&v=${item.size_bytes}` : ""}`}
+                        srcSet={`${base}?w=360${item.size_bytes ? `&v=${item.size_bytes}` : ""} 360w, ${base}?w=640${item.size_bytes ? `&v=${item.size_bytes}` : ""} 640w, ${base}?w=960${item.size_bytes ? `&v=${item.size_bytes}` : ""} 960w`}
                         sizes="(max-width: 580px) 100vw, (max-width: 960px) 50vw, 33vw"
                         width={item.width || undefined}
                         height={item.height || undefined}
@@ -962,7 +963,7 @@ export default function GalleryViewer({ slug }) {
                 onError={() => setLbImgReady(true)}
                 src={
                   (activeLbItem.cdn_url || activeLbItem.url).startsWith("/cdn/media/")
-                    ? `${activeLbItem.cdn_url || activeLbItem.url}?w=1400`
+                    ? `${activeLbItem.cdn_url || activeLbItem.url}?w=1400${activeLbItem.size_bytes ? `&v=${activeLbItem.size_bytes}` : ""}`
                     : activeLbItem.cdn_url || activeLbItem.url
                 }
                 alt={activeLbItem.title || activeLbItem.filename}
