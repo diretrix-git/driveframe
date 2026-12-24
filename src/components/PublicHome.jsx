@@ -65,6 +65,15 @@ const FAQS = [
   },
 ];
 
+const HERO_IMAGES = [
+  "/static/examples/colorful-interior.webp",
+  "/static/examples/modern-wooden-house.webp",
+  "/static/examples/brunching-in-style.webp",
+  "/static/examples/a-j-wedding.webp",
+  "/static/examples/selfcare-details.webp",
+  "/static/examples/jungle-escape.webp",
+];
+
 export default function PublicHome() {
   const [galleries, setGalleries] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -73,6 +82,9 @@ export default function PublicHome() {
   const [dragging, setDragging] = useState(false);
   const [driveInput, setDriveInput] = useState("");
   const [openFaq, setOpenFaq] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+  const [parallaxY, setParallaxY] = useState(0);
+  const [loadedCovers, setLoadedCovers] = useState({});
   const sliderRef = useRef(null);
 
   async function loadPublic() {
@@ -92,7 +104,65 @@ export default function PublicHome() {
 
   useEffect(() => {
     loadPublic();
+    // Preload hero comparison images immediately
+    for (const src of HERO_IMAGES) {
+      const img = new Image();
+      img.src = src;
+    }
   }, []);
+
+  // Scroll shrink/blur nav + subtle hero parallax (max 24px via rAF, off under reduced-motion)
+  useEffect(() => {
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let rafId = 0;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const y = window.scrollY || 0;
+        setScrolled(y > 24);
+        if (!reduced) {
+          setParallaxY(Math.min(24, Math.round(y * 0.06)));
+        }
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  // IntersectionObserver scroll reveal (once, threshold 0.15)
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll(".reveal-up"));
+    if (!els.length) return;
+    if (
+      typeof IntersectionObserver === "undefined" ||
+      (window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    ) {
+      els.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            io.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.15 }
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [galleries.length, loading]);
 
   function updateSplitFromClientX(clientX) {
     const el = sliderRef.current;
@@ -117,20 +187,11 @@ export default function PublicHome() {
     window.location.href = `/editor?drive=${encodeURIComponent(id)}`;
   }
 
-  const heroImages = [
-    "/static/examples/colorful-interior.webp",
-    "/static/examples/modern-wooden-house.webp",
-    "/static/examples/brunching-in-style.webp",
-    "/static/examples/a-j-wedding.webp",
-    "/static/examples/selfcare-details.webp",
-    "/static/examples/jungle-escape.webp",
-  ];
-
   return (
     <div style={{ minHeight: "100vh", background: "#faf8f5", color: "#1c1917" }}>
       {/* Sticky Floating Pill Navbar */}
       <div className="home-nav-wrap">
-        <header className="home-nav">
+        <header className={`home-nav ${scrolled ? "is-scrolled" : ""}`}>
           <a
             href="/"
             style={{
@@ -167,7 +228,9 @@ export default function PublicHome() {
       <section className="home-hero">
         <div>
           <div
+            className="hero-stagger"
             style={{
+              "--h-idx": 0,
               fontSize: 12,
               fontWeight: 700,
               letterSpacing: "0.09em",
@@ -179,7 +242,9 @@ export default function PublicHome() {
             CLIENT GALLERY DELIVERY
           </div>
           <h1
+            className="hero-stagger"
             style={{
+              "--h-idx": 1,
               fontSize: "clamp(36px, 4.8vw, 56px)",
               lineHeight: 1.06,
               fontWeight: 800,
@@ -191,7 +256,9 @@ export default function PublicHome() {
             Turn Google Drive folders into client-ready photo galleries
           </h1>
           <p
+            className="hero-stagger"
             style={{
+              "--h-idx": 2,
               fontSize: 17,
               lineHeight: 1.6,
               color: "#57534e",
@@ -206,7 +273,8 @@ export default function PublicHome() {
 
           <form
             onSubmit={handlePasteDriveSubmit}
-            className="home-drive-form"
+            className="home-drive-form hero-stagger"
+            style={{ "--h-idx": 3 }}
           >
             <input
               type="text"
@@ -221,7 +289,16 @@ export default function PublicHome() {
             </button>
           </form>
 
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 14 }}>
+          <div
+            className="hero-stagger"
+            style={{
+              "--h-idx": 4,
+              display: "flex",
+              gap: 12,
+              flexWrap: "wrap",
+              marginTop: 14,
+            }}
+          >
             <a href="/editor" className="home-btn-dark">
               Try the Editor
             </a>
@@ -232,7 +309,13 @@ export default function PublicHome() {
         </div>
 
         {/* Interactive Before / After Comparison Slider (0% - 100%) */}
-        <div>
+        <div
+          className="hero-stagger"
+          style={{
+            "--h-idx": 2,
+            transform: parallaxY ? `translateY(${parallaxY}px)` : undefined,
+          }}
+        >
           <div
             ref={sliderRef}
             role="slider"
@@ -282,7 +365,7 @@ export default function PublicHome() {
                 pointerEvents: "none",
               }}
             >
-              {heroImages.map((src, i) => (
+              {HERO_IMAGES.map((src, i) => (
                 <img
                   key={i}
                   src={src}
@@ -341,7 +424,7 @@ export default function PublicHome() {
                   flex: 1,
                 }}
               >
-                {heroImages.map((src, i) => (
+                {HERO_IMAGES.map((src, i) => (
                   <div
                     key={i}
                     style={{
@@ -434,13 +517,17 @@ export default function PublicHome() {
 
       {/* 3 Steps */}
       <section className="home-section">
-        <div className="home-section-head">
+        <div className="home-section-head reveal-up">
           <h2>From Drive folder to delivered gallery in 3 steps</h2>
           <p>No duplicate uploads, no complicated setup.</p>
         </div>
         <div className="home-grid-3">
-          {STEPS.map((s) => (
-            <div key={s.num} className="home-card">
+          {STEPS.map((s, idx) => (
+            <div
+              key={s.num}
+              className="home-card reveal-up"
+              style={{ "--stagger": Math.min(idx, 5) }}
+            >
               <div className="home-step-num">{s.num}</div>
               <h3>{s.title}</h3>
               <p>{s.desc}</p>
@@ -451,13 +538,17 @@ export default function PublicHome() {
 
       {/* Feature Grid */}
       <section id="features" className="home-section">
-        <div className="home-section-head">
+        <div className="home-section-head reveal-up">
           <h2>Built for photographers &amp; creative studios</h2>
           <p>Everything your clients expect when opening a delivered shoot.</p>
         </div>
         <div className="home-grid-3">
-          {FEATURES.map((f) => (
-            <div key={f.title} className="home-card">
+          {FEATURES.map((f, idx) => (
+            <div
+              key={f.title}
+              className="home-card reveal-up"
+              style={{ "--stagger": Math.min(idx, 5) }}
+            >
               <h3>{f.title}</h3>
               <p>{f.desc}</p>
             </div>
@@ -468,6 +559,7 @@ export default function PublicHome() {
       {/* Public Galleries Section */}
       <main id="examples" className="home-section">
         <div
+          className="reveal-up"
           style={{
             display: "flex",
             alignItems: "baseline",
@@ -483,7 +575,11 @@ export default function PublicHome() {
               Open any gallery directly — no sign-in required.
             </p>
           </div>
-          <a className="home-btn-dark" href="/editor" style={{ padding: "10px 18px", fontSize: 14 }}>
+          <a
+            className="home-btn-dark"
+            href="/editor"
+            style={{ padding: "10px 18px", fontSize: 14 }}
+          >
             + Add Gallery
           </a>
         </div>
@@ -519,17 +615,28 @@ export default function PublicHome() {
           </div>
         ) : (
           <div className="gallery-grid">
-            {galleries.map((g) => (
-              <article key={g.id} className="gal-card">
+            {galleries.map((g, idx) => (
+              <article
+                key={g.id}
+                className="gal-card reveal-up"
+                style={{ "--stagger": Math.min(idx, 5) }}
+              >
                 <a
                   href={`/gallery/${encodeURIComponent(g.slug)}`}
-                  className="gal-cover"
+                  className={`gal-cover ${!loadedCovers[g.id] ? "img-skeleton" : ""}`}
                   style={{ display: "block" }}
                 >
                   <img
                     src={g.cover_url || "/static/examples/driveframe-demo.webp"}
                     alt={g.title}
                     loading="lazy"
+                    className={`img-lazy ${loadedCovers[g.id] ? "is-loaded" : ""}`}
+                    onLoad={() =>
+                      setLoadedCovers((prev) => ({ ...prev, [g.id]: true }))
+                    }
+                    onError={() =>
+                      setLoadedCovers((prev) => ({ ...prev, [g.id]: true }))
+                    }
                   />
                 </a>
                 <div className="gal-body">
@@ -555,14 +662,18 @@ export default function PublicHome() {
 
       {/* FAQ Section */}
       <section id="faq" className="home-section">
-        <div className="home-section-head">
+        <div className="home-section-head reveal-up">
           <h2>Frequently asked questions</h2>
         </div>
         <div style={{ display: "grid", gap: 12, maxWidth: 780 }}>
           {FAQS.map((item, idx) => {
             const isOpen = openFaq === idx;
             return (
-              <div key={item.q} className="home-card" style={{ padding: "18px 22px" }}>
+              <div
+                key={item.q}
+                className="home-card reveal-up"
+                style={{ "--stagger": Math.min(idx, 5), padding: "18px 22px" }}
+              >
                 <button
                   type="button"
                   aria-expanded={isOpen}
@@ -584,8 +695,11 @@ export default function PublicHome() {
                   }}
                 >
                   <span>{item.q}</span>
-                  <span style={{ color: "#b45309", fontSize: 18 }}>
-                    {isOpen ? "−" : "+"}
+                  <span
+                    className={`faq-chevron ${isOpen ? "is-open" : ""}`}
+                    style={{ color: "#b45309", fontSize: 16 }}
+                  >
+                    ▾
                   </span>
                 </button>
                 {isOpen && (
@@ -612,7 +726,15 @@ export default function PublicHome() {
         <div style={{ marginBottom: 8 }}>
           <strong>DriveFrame</strong> — Client Photo &amp; Video Gallery Delivery
         </div>
-        <div style={{ display: "flex", justifyContent: "center", gap: 18, flexWrap: "wrap", fontSize: 13 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            gap: 18,
+            flexWrap: "wrap",
+            fontSize: 13,
+          }}
+        >
           <a href="/editor">Studio Editor</a>
           <a href="/pricing">Free Plan</a>
           <a href="/domains">Custom Domain</a>

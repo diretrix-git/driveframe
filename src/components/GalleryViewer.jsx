@@ -29,6 +29,7 @@ export default function GalleryViewer({ slug }) {
   const [mobileCols, setMobileCols] = useState(2);
   const [lightboxIdx, setLightboxIdx] = useState(-1);
   const [lbImgReady, setLbImgReady] = useState(true);
+  const [loadedItems, setLoadedItems] = useState({});
   const [showSelModal, setShowSelModal] = useState(false);
   const [copyModal, setCopyModal] = useState(null);
 
@@ -182,31 +183,90 @@ export default function GalleryViewer({ slug }) {
 
   async function toggleLike(itemId, e) {
     if (e) e.stopPropagation();
-    const res = await fetch(
-      `/api/public/galleries/${encodeURIComponent(slug)}/items/${encodeURIComponent(itemId)}/like`,
-      { method: "POST" }
-    );
-    if (!res.ok) return;
-    const data = await res.json();
-    setItems((prev) => {
-      const next = prev.map((it) =>
+    const prevItem = items.find((i) => i.id === itemId);
+    const wasLiked = Boolean(prevItem?.liked);
+    const optimisticDelta = wasLiked ? -1 : 1;
+
+    setItems((prev) =>
+      prev.map((it) =>
         it.id === itemId
-          ? { ...it, liked: data.liked, likes_count: data.likes_count }
+          ? {
+              ...it,
+              liked: !wasLiked,
+              likes_count: Math.max(0, (it.likes_count || 0) + optimisticDelta),
+            }
           : it
+      )
+    );
+    setGallery((g) =>
+      g
+        ? { ...g, likes_count: Math.max(0, (g.likes_count || 0) + optimisticDelta) }
+        : g
+    );
+
+    try {
+      const res = await fetch(
+        `/api/public/galleries/${encodeURIComponent(slug)}/items/${encodeURIComponent(itemId)}/like`,
+        { method: "POST" }
+      );
+      if (!res.ok) throw new Error("Like failed");
+      const data = await res.json();
+      setItems((prev) => {
+        const next = prev.map((it) =>
+          it.id === itemId
+            ? { ...it, liked: data.liked, likes_count: data.likes_count }
+            : it
+        );
+        setGallery((g) =>
+          g
+            ? {
+                ...g,
+                likes_count: next.reduce(
+                  (sum, i) => sum + (Number(i.likes_count) || 0),
+                  0
+                ),
+              }
+            : g
+        );
+        return next;
+      });
+    } catch {
+      setItems((prev) =>
+        prev.map((it) =>
+          it.id === itemId
+            ? { ...it, liked: wasLiked, likes_count: prevItem?.likes_count || 0 }
+            : it
+        )
       );
       setGallery((g) =>
         g
-          ? {
-              ...g,
-              likes_count: next.reduce(
-                (sum, i) => sum + (Number(i.likes_count) || 0),
-                0
-              ),
-            }
+          ? { ...g, likes_count: Math.max(0, (g.likes_count || 0) - optimisticDelta) }
           : g
       );
-      return next;
-    });
+      showToast("Could not update favorite — please try again.");
+    }
+  }
+
+  async function handleSingleDownload(item, e) {
+    if (e) e.stopPropagation();
+    const url = `/api/public/galleries/${encodeURIComponent(slug)}/items/${encodeURIComponent(item.id)}/download`;
+    showToast(`Downloading ${item.title || item.filename || "file"}…`);
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Download failed");
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objUrl;
+      a.download = item.filename || "download";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objUrl);
+      showToast(`Downloaded ${item.filename || "file"}!`);
+    } catch {
+      window.location.href = url;
+    }
   }
 
   function exportCsv(favs) {
@@ -391,7 +451,14 @@ export default function GalleryViewer({ slug }) {
               <span className="brand-divider" />
             )}
             {gallery.brand_name && (
-              <a className="creator-link" href={gallery.brand_url || "#"}>
+              <a
+                className="creator-link"
+                href={
+                  gallery.brand_url === "/examples"
+                    ? "/#examples"
+                    : gallery.brand_url || "/#examples"
+                }
+              >
                 {gallery.brand_name}
               </a>
             )}
@@ -541,7 +608,11 @@ export default function GalleryViewer({ slug }) {
                     }
                   }}
                 >
-                  <div className="media-thumb">
+                  <div
+                    className={`media-thumb ${
+                      !isVideo && !loadedItems[item.id] ? "img-skeleton" : ""
+                    }`}
+                  >
                     {isVideo && <span className="video-badge">HD VIDEO</span>}
                     {isVideo ? (
                       embed ? (
@@ -572,6 +643,13 @@ export default function GalleryViewer({ slug }) {
                         alt={item.title || item.filename}
                         loading="lazy"
                         decoding="async"
+                        className={`img-lazy ${loadedItems[item.id] ? "is-loaded" : ""}`}
+                        onLoad={() =>
+                          setLoadedItems((prev) => ({ ...prev, [item.id]: true }))
+                        }
+                        onError={() =>
+                          setLoadedItems((prev) => ({ ...prev, [item.id]: true }))
+                        }
                       />
                     ) : (
                       <img
@@ -579,6 +657,13 @@ export default function GalleryViewer({ slug }) {
                         alt={item.title || item.filename}
                         loading="lazy"
                         decoding="async"
+                        className={`img-lazy ${loadedItems[item.id] ? "is-loaded" : ""}`}
+                        onLoad={() =>
+                          setLoadedItems((prev) => ({ ...prev, [item.id]: true }))
+                        }
+                        onError={() =>
+                          setLoadedItems((prev) => ({ ...prev, [item.id]: true }))
+                        }
                       />
                     )}
                     <div className="media-overlay">
@@ -598,15 +683,15 @@ export default function GalleryViewer({ slug }) {
                           </button>
                         )}
                         {gallery.allow_downloads && (
-                          <a
+                          <button
+                            type="button"
                             className="icon-btn"
-                            href={`/api/public/galleries/${encodeURIComponent(slug)}/items/${encodeURIComponent(item.id)}/download`}
                             title="Download Original"
                             aria-label={`Download original ${item.title || item.filename}`}
-                            onClick={(e) => e.stopPropagation()}
+                            onClick={(e) => handleSingleDownload(item, e)}
                           >
                             ↓
-                          </a>
+                          </button>
                         )}
                       </div>
                     </div>
@@ -911,12 +996,13 @@ export default function GalleryViewer({ slug }) {
                 </button>
               )}
               {gallery.allow_downloads && (
-                <a
+                <button
+                  type="button"
                   className="lb-btn"
-                  href={`/api/public/galleries/${encodeURIComponent(slug)}/items/${encodeURIComponent(activeLbItem.id)}/download`}
+                  onClick={(e) => handleSingleDownload(activeLbItem, e)}
                 >
                   ↓ Original
-                </a>
+                </button>
               )}
             </div>
           </div>
