@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { apiRequest, setCsrfToken } from "../api/client";
+import { clearCachedAuth, getCachedAuth, setCachedAuth } from "../utils/authCache";
 import AuthScreen from "./AuthScreen";
 import BrandWordmark from "./BrandWordmark";
 import { navigate } from "../utils/nav";
@@ -14,13 +15,22 @@ export default function EditorApp() {
     .replace(/^\/editor\/?/, "")
     .replace(/\/+$/, "");
 
-  const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState(null);
-  const [googleOAuth, setGoogleOAuth] = useState({ configured: false });
-  const [view, setView] = useState("dashboard"); // 'dashboard' | 'editor' | 'account'
+  const cachedAuth = getCachedAuth();
+  if (cachedAuth?.csrf_token) setCsrfToken(cachedAuth.csrf_token);
+
+  const [loading, setLoading] = useState(!cachedAuth?.user);
+  const [user, setUser] = useState(cachedAuth?.user || null);
+  const [googleOAuth, setGoogleOAuth] = useState(
+    cachedAuth?.google_oauth || { configured: false }
+  );
+  const [view, setView] = useState(
+    urlParams.get("gallery") ? "editor" : "dashboard"
+  ); // 'dashboard' | 'editor' | 'account'
   const [galleries, setGalleries] = useState([]);
-  const [galleriesLoading, setGalleriesLoading] = useState(false);
-  const [activeGalleryId, setActiveGalleryId] = useState("");
+  const [galleriesLoading, setGalleriesLoading] = useState(Boolean(cachedAuth?.user));
+  const [activeGalleryId, setActiveGalleryId] = useState(
+    urlParams.get("gallery") || ""
+  );
   const [pendingDrive, setPendingDrive] = useState(
     urlParams.get("drive") || pathDriveId || ""
   );
@@ -56,10 +66,18 @@ export default function EditorApp() {
   useEffect(() => {
     async function init() {
       try {
-        const data = await apiRequest("/api/auth/me");
+        const mePromise = apiRequest("/api/auth/me");
+        const galPromise = cachedAuth?.user ? refreshGalleries() : null;
+        const data = await mePromise;
         setUser(data.user);
         setCsrfToken(data.csrf_token || "");
         setGoogleOAuth(data.google_oauth || { configured: false });
+        setCachedAuth(
+          data.user || null,
+          data.csrf_token || "",
+          data.google_oauth || null
+        );
+        setLoading(false);
 
         if (urlParams.get("oauth_error")) {
           showToast(urlParams.get("oauth_error"), true);
@@ -70,16 +88,19 @@ export default function EditorApp() {
         }
 
         if (data.user) {
-          await refreshGalleries();
           const qGal = urlParams.get("gallery");
           if (qGal) {
             setActiveGalleryId(qGal);
             setView("editor");
           }
+          if (galPromise) {
+            await galPromise;
+          } else {
+            refreshGalleries();
+          }
         }
       } catch (err) {
         showToast(err.message, true);
-      } finally {
         setLoading(false);
       }
     }
@@ -92,12 +113,13 @@ export default function EditorApp() {
   }
 
   async function handleLogout() {
-    await apiRequest("/api/auth/logout", { method: "POST" });
+    clearCachedAuth();
     setUser(null);
     setCsrfToken("");
     setGalleries([]);
     setActiveGalleryId("");
     setView("dashboard");
+    await apiRequest("/api/auth/logout", { method: "POST" }).catch(() => {});
   }
 
   if (loading) {
@@ -203,13 +225,17 @@ export default function EditorApp() {
             await refreshGalleries();
           }}
           onOpenDriveBrowser={openDriveBrowser}
+          onRefreshGalleries={refreshGalleries}
           onToast={showToast}
         />
       ) : view === "account" ? (
         <main className="container">
           <AccountIntegrations
             user={user}
-            onUserChange={setUser}
+            onUserChange={(nextUser) => {
+              setUser(nextUser);
+              setCachedAuth(nextUser, cachedAuth?.csrf_token || "", googleOAuth);
+            }}
             onToast={showToast}
           />
         </main>

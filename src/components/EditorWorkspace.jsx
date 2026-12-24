@@ -6,6 +6,7 @@ export default function EditorWorkspace({
   galleryId,
   onBack,
   onOpenDriveBrowser,
+  onRefreshGalleries,
   onToast,
 }) {
   const [gallery, setGallery] = useState(null);
@@ -172,6 +173,7 @@ export default function EditorWorkspace({
       );
       setUploadProgress(0);
       await loadGallery();
+      onRefreshGalleries?.();
       onToast(`Uploaded ${data.items.length} file(s)!`);
     } catch (err) {
       setUploadProgress(0);
@@ -196,6 +198,7 @@ export default function EditorWorkspace({
       setMediaUrl("");
       setMediaTitle("");
       setItems((prev) => [...prev, res.item]);
+      onRefreshGalleries?.();
       onToast("Media added!");
     } catch (err) {
       onToast(err.message, true);
@@ -244,6 +247,7 @@ export default function EditorWorkspace({
         { method: "PATCH", body: JSON.stringify({ set_cover: true }) }
       );
       setGallery((g) => ({ ...g, cover_item_id: itemId }));
+      onRefreshGalleries?.();
       onToast("Cover updated!");
     } catch (err) {
       onToast(err.message, true);
@@ -259,6 +263,8 @@ export default function EditorWorkspace({
         { method: "DELETE" }
       );
       setItems((prev) => prev.filter((i) => i.id !== itemId));
+      setConfirmDeleteItem(null);
+      onRefreshGalleries?.();
       onToast("Item removed");
     } catch (err) {
       onToast(err.message, true);
@@ -278,6 +284,7 @@ export default function EditorWorkspace({
         { method: "POST", body: JSON.stringify({ folder_url: folderUrl }) }
       );
       await loadGallery();
+      onRefreshGalleries?.();
       if (iframeRef.current?.contentWindow) {
         iframeRef.current.contentWindow.location.reload();
       }
@@ -372,11 +379,20 @@ export default function EditorWorkspace({
       const sentTo = inviteTo.trim();
       setInviteTo("");
       setInviteMsg("");
-      onToast(
-        res.mail.smtp_configured
-          ? `Invite emailed to ${sentTo}!`
-          : `Invite saved to Email Outbox for ${sentTo}!`
-      );
+      setInvitePw("");
+      if (res.mail.status === "sent_smtp") {
+        onToast(`Invite emailed to ${sentTo}!`);
+      } else if (res.mail.status === "smtp_failed_saved_locally") {
+        onToast(
+          `SMTP delivery failed (${res.mail.error || "check config"}). Saved to Email Outbox.`,
+          true
+        );
+      } else {
+        onToast(
+          `SMTP not configured — invite saved to Email Outbox for ${sentTo}.`,
+          true
+        );
+      }
     } catch (err) {
       onToast(err.message, true);
     } finally {
@@ -551,7 +567,27 @@ export default function EditorWorkspace({
                       onOpenDriveBrowser((folderUrl) => runDriveSync(folderUrl));
                     }}
                   >
-                    📁 Sync from Google Drive
+                    📁 Browse My Google Drive
+                  </button>
+                </div>
+                <div
+                  style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <input
+                    className="input"
+                    type="text"
+                    placeholder="Or paste any public Google Drive folder link…"
+                    style={{ flex: "1 1 220px" }}
+                    value={driveInput}
+                    onChange={(e) => setDriveInput(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => runDriveSync(driveInput)}
+                  >
+                    Import Drive Link
                   </button>
                 </div>
               </div>
@@ -768,7 +804,8 @@ export default function EditorWorkspace({
                           <button
                             type="button"
                             className="btn btn-danger btn-sm"
-                            onClick={() => handleDeleteItem(it.id)}
+                            aria-label={`Remove ${it.title || it.filename}`}
+                            onClick={() => setConfirmDeleteItem(it)}
                           >
                             ✕
                           </button>
@@ -1583,6 +1620,29 @@ export default function EditorWorkspace({
           </div>
         </section>
       </div>
+
+      {confirmDeleteItem && (
+        <div className="modal-backdrop" onClick={() => setConfirmDeleteItem(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Remove Media Item?</h3>
+            <p style={{ color: "var(--muted)", fontSize: 14 }}>
+              Remove <strong>{confirmDeleteItem.title || confirmDeleteItem.filename}</strong> from this gallery?
+            </p>
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 18 }}>
+              <button type="button" className="btn btn-sm" onClick={() => setConfirmDeleteItem(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={() => handleDeleteItem(confirmDeleteItem.id)}
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

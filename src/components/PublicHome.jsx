@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import BrandWordmark from "./BrandWordmark";
 import { navigate } from "../utils/nav";
+import { clearCachedAuth, getCachedAuth, setCachedAuth } from "../utils/authCache";
 
 const STEPS = [
   {
@@ -76,9 +77,11 @@ const HERO_IMAGES = [
 ];
 
 export default function PublicHome() {
+  const initialAuth = getCachedAuth();
   const [galleries, setGalleries] = useState([]);
-  const [authUser, setAuthUser] = useState(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authUser, setAuthUser] = useState(initialAuth?.user || null);
+  const [authLoading, setAuthLoading] = useState(!initialAuth);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [splitPct, setSplitPct] = useState(50);
@@ -103,29 +106,40 @@ export default function PublicHome() {
   async function loadPublic() {
     setLoading(true);
     setError("");
+    const authTimer = setTimeout(() => setAuthLoading(false), 650);
+    const mePromise = fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((meData) => {
+        clearTimeout(authTimer);
+        if (meData) {
+          setAuthUser(meData.user || null);
+          setAvatarFailed(false);
+          setCachedAuth(meData.user || null, meData.csrf_token || "", meData.google_oauth || null);
+        }
+        setAuthLoading(false);
+      })
+      .catch(() => {
+        clearTimeout(authTimer);
+        setAuthLoading(false);
+      });
+
     try {
-      const [pubRes, meRes] = await Promise.all([
-        fetch("/api/public/galleries"),
-        fetch("/api/auth/me"),
-      ]);
+      const pubRes = await fetch("/api/public/galleries");
       const data = await pubRes.json().catch(() => ({}));
       if (!pubRes.ok) throw new Error(data.error || "Could not load galleries.");
       setGalleries(data.galleries || []);
-      if (meRes.ok) {
-        const meData = await meRes.json().catch(() => ({}));
-        setAuthUser(meData.user || null);
-      }
     } catch (err) {
       setError(err.message || "Could not load galleries.");
     } finally {
-      setAuthLoading(false);
       setLoading(false);
     }
+    await mePromise;
   }
 
   async function handleSignOut() {
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    clearCachedAuth();
     setAuthUser(null);
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
   }
 
   useEffect(() => {
@@ -262,8 +276,33 @@ export default function PublicHome() {
               />
             ) : authUser ? (
               <>
-                <span style={{ fontSize: 13, fontWeight: 700, color: "#57534e" }}>
-                  {authUser.brand_name || authUser.name}
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "#57534e" }}>
+                  {authUser.avatar_url && !avatarFailed ? (
+                    <img
+                      src={authUser.avatar_url}
+                      alt=""
+                      onError={() => setAvatarFailed(true)}
+                      style={{ width: 26, height: 26, borderRadius: "50%", objectFit: "cover", border: "1px solid #e7e5e4" }}
+                    />
+                  ) : (
+                    <span
+                      style={{
+                        width: 26,
+                        height: 26,
+                        borderRadius: "50%",
+                        background: "#b45309",
+                        color: "#fff",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: 11,
+                        fontWeight: 800,
+                      }}
+                    >
+                      {(authUser.brand_name || authUser.name || authUser.email || "D").slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                  <span>{authUser.brand_name || authUser.name}</span>
                 </span>
                 <a
                   href="/editor"
@@ -745,11 +784,13 @@ export default function PublicHome() {
                     ▾
                   </span>
                 </button>
-                {isOpen && (
-                  <p style={{ margin: "10px 0 0", color: "#57534e", fontSize: 15 }}>
-                    {item.a}
-                  </p>
-                )}
+                <div className={`faq-answer ${isOpen ? "is-open" : ""}`}>
+                  <div className="faq-answer-inner">
+                    <p style={{ margin: "10px 0 0", color: "#57534e", fontSize: 15 }}>
+                      {item.a}
+                    </p>
+                  </div>
+                </div>
               </div>
             );
           })}

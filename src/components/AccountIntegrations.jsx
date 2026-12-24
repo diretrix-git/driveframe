@@ -5,6 +5,8 @@ export default function AccountIntegrations({ user, onUserChange, onToast }) {
   const [name, setName] = useState(user.name || "");
   const [email, setEmail] = useState(user.email || "");
   const [avatarUrl, setAvatarUrl] = useState(user.avatar_url || "");
+  const [avatarError, setAvatarError] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [brandName, setBrandName] = useState(user.brand_name || "");
   const [brandUrl, setBrandUrl] = useState(user.brand_url || "");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -47,6 +49,20 @@ export default function AccountIntegrations({ user, onUserChange, onToast }) {
 
   async function handleProfileSave(e) {
     e.preventDefault();
+    const trimmedAvatar = avatarUrl.trim();
+    if (trimmedAvatar) {
+      if (
+        !trimmedAvatar.startsWith("/uploads/") &&
+        !/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(trimmedAvatar)
+      ) {
+        onToast("Please enter a valid http(s) avatar image URL.", true);
+        return;
+      }
+      if (avatarError) {
+        onToast("Avatar image URL could not be loaded. Check the URL or upload a file.", true);
+        return;
+      }
+    }
     setSavingProfile(true);
     try {
       const payload = {
@@ -77,6 +93,41 @@ export default function AccountIntegrations({ user, onUserChange, onToast }) {
       onToast(err.message, true);
     } finally {
       setSavingProfile(false);
+    }
+  }
+
+  async function handleAvatarUpload(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
+      onToast("Please choose a PNG, JPEG, WebP, or GIF image.", true);
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      onToast("Avatar file must be under 4 MB.", true);
+      return;
+    }
+    setUploadingAvatar(true);
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("Could not read image file."));
+        reader.readAsDataURL(file);
+      });
+      const res = await apiRequest("/api/auth/avatar", {
+        method: "POST",
+        body: JSON.stringify({ data_url: dataUrl }),
+      });
+      setAvatarUrl(res.avatar_url);
+      setAvatarError(false);
+      onUserChange(res.user);
+      onToast("Avatar uploaded!");
+    } catch (err) {
+      onToast(err.message, true);
+    } finally {
+      setUploadingAvatar(false);
     }
   }
 
@@ -133,10 +184,11 @@ export default function AccountIntegrations({ user, onUserChange, onToast }) {
       <div className="form-grid" style={{ marginBottom: 18 }}>
         <form className="card" onSubmit={handleProfileSave}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-            {avatarUrl ? (
+            {avatarUrl && !avatarError ? (
               <img
                 src={avatarUrl}
                 alt={name || "Avatar"}
+                onError={() => setAvatarError(true)}
                 style={{ width: 44, height: 44, borderRadius: "50%", objectFit: "cover", border: "1px solid var(--border)" }}
               />
             ) : (
@@ -183,15 +235,36 @@ export default function AccountIntegrations({ user, onUserChange, onToast }) {
             />
           </div>
           <div className="field">
-            <label htmlFor="prof-avatar">Avatar Image URL (Optional)</label>
-            <input
-              className="input"
-              id="prof-avatar"
-              type="url"
-              placeholder="https://..."
-              value={avatarUrl}
-              onChange={(e) => setAvatarUrl(e.target.value)}
-            />
+            <label htmlFor="prof-avatar">Avatar Image URL or Upload</label>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <input
+                className="input"
+                id="prof-avatar"
+                type="url"
+                placeholder="https://..."
+                style={{ flex: "1 1 200px" }}
+                value={avatarUrl}
+                onChange={(e) => {
+                  setAvatarUrl(e.target.value);
+                  setAvatarError(false);
+                }}
+              />
+              <label className="btn btn-sm" style={{ cursor: "pointer", whiteSpace: "nowrap" }}>
+                {uploadingAvatar ? "Uploading…" : "Upload File"}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  hidden
+                  disabled={uploadingAvatar}
+                  onChange={handleAvatarUpload}
+                />
+              </label>
+            </div>
+            {avatarError && avatarUrl.trim() && (
+              <div style={{ color: "#b91c1c", fontSize: 12, marginTop: 4 }}>
+                Could not load image from this URL — showing initials fallback.
+              </div>
+            )}
           </div>
           <div className="field">
             <label htmlFor="prof-brand">Default Brand Name</label>
