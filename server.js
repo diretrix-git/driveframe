@@ -57,7 +57,9 @@ function resolveStaticFile(pathname) {
     cleanPath === "/editor" ||
     cleanPath.startsWith("/editor/") ||
     cleanPath === "/gallery" ||
-    cleanPath.startsWith("/gallery/")
+    cleanPath.startsWith("/gallery/") ||
+    cleanPath === "/privacy" ||
+    cleanPath === "/terms"
   ) {
     if (!path.extname(cleanPath) && fs.existsSync(distIndex)) {
       return distIndex;
