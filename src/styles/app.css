@@ -1067,3 +1067,19 @@ html {
     transform: none !important;
   }
 }
+
+/* ─── Mobile Gallery Overflow & Touch Safeguards ─────────── */
+html, body, .gallery-root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+.media-thumb img, .media-thumb video {
+  width: 100%;
+  max-width: 100%;
+  display: block;
+}
+@media (max-width: 720px) {
+  .mobile-col-toggle {
+    display: inline-flex !important;
+  }
+}
