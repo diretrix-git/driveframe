@@ -92,12 +92,12 @@ export default function PublicHome() {
   const sliderRef = useRef(null);
 
   const sliderPhotos = [
-    { src: "/static/slider/interior-1.webp", name: "IMG_9720.JPG" },
-    { src: "/static/slider/interior-2.webp", name: "IMG_9721.JPG" },
-    { src: "/static/slider/interior-3.webp", name: "IMG_9722.JPG" },
-    { src: "/static/slider/interior-4.webp", name: "IMG_9723.JPG" },
-    { src: "/static/slider/interior-5.webp", name: "IMG_9724.JPG" },
-    { src: "/static/slider/interior-6.webp", name: "IMG_9725.JPG" },
+    { src: "/static/slider/drive-1.webp", name: "IMG_9720.JPG" },
+    { src: "/static/slider/drive-2.webp", name: "IMG_9721.JPG" },
+    { src: "/static/slider/drive-3.webp", name: "IMG_9722.JPG" },
+    { src: "/static/slider/drive-4.webp", name: "IMG_9723.JPG" },
+    { src: "/static/slider/drive-5.webp", name: "IMG_9724.JPG" },
+    { src: "/static/slider/drive-6.webp", name: "IMG_9726.JPG" },
   ];
 
   async function loadPublic() {
@@ -130,9 +130,13 @@ export default function PublicHome() {
 
   useEffect(() => {
     loadPublic();
-    for (const item of sliderPhotos) {
+    const preloadUrls = [
+      "/static/slider/drive-folder.webp",
+      ...sliderPhotos.map((item) => item.src),
+    ];
+    for (const url of preloadUrls) {
       const img = new Image();
-      img.src = item.src;
+      img.src = url;
     }
     if (window.location.hash) {
       setTimeout(() => {
@@ -479,88 +483,28 @@ export default function PublicHome() {
               ))}
             </div>
 
-            {/* Left Layer: Plain Google Drive Folder Mock (exact same 6 photos) */}
+            {/* Left Layer: Actual Google Drive Folder Snapshot */}
             <div
               style={{
                 position: "absolute",
                 inset: 0,
                 background: "#ffffff",
                 clipPath: `inset(0 ${100 - splitPct}% 0 0)`,
-                padding: 16,
-                display: "flex",
-                flexDirection: "column",
-                gap: 10,
                 pointerEvents: "none",
               }}
             >
-              <div
+              <img
+                src="/static/slider/drive-folder.webp"
+                alt="Google Drive folder view"
+                draggable={false}
                 style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  fontSize: 13,
-                  fontWeight: 600,
-                  color: "#44403c",
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  objectPosition: "left top",
+                  display: "block",
                 }}
-              >
-                <span
-                  style={{
-                    width: 10,
-                    height: 10,
-                    borderRadius: 2,
-                    background: "#22c55e",
-                    display: "inline-block",
-                  }}
-                />
-                Drive · Colorful interior
-              </div>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(3, 1fr)",
-                  gap: 8,
-                  flex: 1,
-                }}
-              >
-                {sliderPhotos.map((item, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      background: "#f5f5f4",
-                      borderRadius: 8,
-                      padding: 6,
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 4,
-                      minWidth: 0,
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: 10,
-                        color: "#57534e",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {item.name}
-                    </div>
-                    <img
-                      src={item.src}
-                      alt=""
-                      draggable={false}
-                      style={{
-                        width: "100%",
-                        flex: 1,
-                        minHeight: 0,
-                        objectFit: "cover",
-                        borderRadius: 4,
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
+              />
             </div>
 
             {/* Divider Handle */}
