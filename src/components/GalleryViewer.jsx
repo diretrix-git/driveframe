@@ -319,7 +319,7 @@ export default function GalleryViewer({ slug }) {
           <form className="state-card" onSubmit={handleUnlock}>
             {!lockedData.hide_branding && (
               <div style={{ marginBottom: 16 }}>
-                <img src="/static/logo_text.svg?v=2" alt="DriveFrame" style={{ height: 26 }} />
+                <img src="/static/logo_text.svg?v=3" alt="ShutterSync" style={{ height: 26 }} />
               </div>
             )}
             <h1>{lockedData.title}</h1>
@@ -381,8 +381,8 @@ export default function GalleryViewer({ slug }) {
           <div className="brand-group">
             {!gallery.hide_branding && (
               <a className="brand-logo" href="/">
-                <img src="/static/logo_bg.svg" alt="DriveFrame" />
-                <span>DriveFrame</span>
+                <img src="/static/logo_bg.svg?v=3" alt="ShutterSync" />
+                <span>ShutterSync</span>
               </a>
             )}
             {!gallery.hide_branding && gallery.brand_name && (
@@ -639,7 +639,7 @@ export default function GalleryViewer({ slug }) {
 
       {!gallery.hide_branding && (
         <footer className="gal-footer">
-          Delivered with <strong>DriveFrame</strong> ·{" "}
+          Delivered with <strong>ShutterSync</strong> ·{" "}
           <a href="/">Create your own Google Drive gallery</a> ·{" "}
           <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
         </footer>

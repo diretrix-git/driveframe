@@ -29,8 +29,8 @@ export default function PublicHome() {
       <header className="topbar">
         <a className="brand" href="/">
           <img
-            src="/static/logo_text.svg?v=2"
-            alt="DriveFrame"
+            src="/static/logo_text.svg?v=3"
+            alt="ShutterSync"
             style={{ height: 26 }}
           />
         </a>
@@ -52,7 +52,7 @@ export default function PublicHome() {
           <div>
             <h1 style={{ margin: "0 0 6px" }}>Public Galleries</h1>
             <p style={{ margin: 0, color: "var(--muted)" }}>
-              Browse client photo &amp; video galleries powered by Google Drive and DriveFrame CDN — no login required.
+              Browse client photo &amp; video galleries powered by Google Drive and ShutterSync CDN — no login required.
             </p>
           </div>
         </div>
@@ -114,7 +114,7 @@ export default function PublicHome() {
       </main>
 
       <footer className="gal-footer" style={{ padding: "24px 20px", textAlign: "center" }}>
-        <strong>DriveFrame</strong> · <a href="/editor">Studio Editor</a> ·{" "}
+        <strong>ShutterSync</strong> · <a href="/editor">Studio Editor</a> ·{" "}
         <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a>
       </footer>
     </div>
