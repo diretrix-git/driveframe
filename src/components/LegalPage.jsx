@@ -1,11 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function LegalPage({ type }) {
+  const [authUser, setAuthUser] = useState(null);
   const [supEmail, setSupEmail] = useState("");
   const [supSubject, setSupSubject] = useState("");
   const [supMessage, setSupMessage] = useState("");
   const [supSending, setSupSending] = useState(false);
   const [supStatus, setSupStatus] = useState("");
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((d) => setAuthUser(d.user || null))
+      .catch(() => {});
+  }, []);
 
   async function handleSupportSubmit(e) {
     e.preventDefault();
@@ -216,7 +224,7 @@ export default function LegalPage({ type }) {
                   fontWeight: 600,
                 }}
               >
-                Open Studio Editor →
+                {authUser ? "Open Dashboard →" : "Open Studio Editor →"}
               </a>
             </div>
           </>
@@ -232,19 +240,19 @@ export default function LegalPage({ type }) {
               example, <code>galleries.yourstudio.com</code> or{" "}
               <code>driveframe.cv</code>).
             </p>
-            <h2>Step 1: Add DNS Records</h2>
+            <h2 style={{ marginTop: 22 }}>Step 1: Add DNS Records</h2>
             <p>
               In your domain registrar or Cloudflare DNS, point your domain or
               subdomain to your hosting CNAME target and add the ownership
               verification TXT record provided by your host.
             </p>
-            <h2>Step 2: Update Public Base URL</h2>
+            <h2 style={{ marginTop: 22 }}>Step 2: Update Public Base URL</h2>
             <p>
               Set <code>PUBLIC_BASE_URL=https://yourdomain.com</code> in your
               hosting environment variables so share links and OAuth callbacks
               use your custom domain.
             </p>
-            <h2>Step 3: Add Google OAuth Redirect URI</h2>
+            <h2 style={{ marginTop: 22 }}>Step 3: Add Google OAuth Redirect URI</h2>
             <p>
               In Google Cloud Console → Clients, add{" "}
               <code>https://yourdomain.com/api/auth/google/callback</code> to
@@ -262,30 +270,42 @@ export default function LegalPage({ type }) {
               Need help setting up Google Drive sync, a custom domain, or a
               gallery? Send us a message below.
             </p>
-            <form onSubmit={handleSupportSubmit} style={{ display: "grid", gap: 12 }}>
-              <input
-                className="input"
-                type="email"
-                placeholder="Your email address"
-                value={supEmail}
-                onChange={(e) => setSupEmail(e.target.value)}
-                required
-              />
-              <input
-                className="input"
-                type="text"
-                placeholder="Subject (e.g. Custom domain help)"
-                value={supSubject}
-                onChange={(e) => setSupSubject(e.target.value)}
-                required
-              />
-              <textarea
-                className="input textarea"
-                placeholder="How can we help?"
-                value={supMessage}
-                onChange={(e) => setSupMessage(e.target.value)}
-                required
-              />
+            <form onSubmit={handleSupportSubmit} style={{ display: "grid", gap: 14 }}>
+              <div>
+                <label className="field-label" htmlFor="sup-email">Email Address</label>
+                <input
+                  id="sup-email"
+                  className="input"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={supEmail}
+                  onChange={(e) => setSupEmail(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label className="field-label" htmlFor="sup-subject">Subject</label>
+                <input
+                  id="sup-subject"
+                  className="input"
+                  type="text"
+                  placeholder="e.g. Custom domain help"
+                  value={supSubject}
+                  onChange={(e) => setSupSubject(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label className="field-label" htmlFor="sup-message">Message</label>
+                <textarea
+                  id="sup-message"
+                  className="input textarea"
+                  placeholder="How can we help?"
+                  value={supMessage}
+                  onChange={(e) => setSupMessage(e.target.value)}
+                  required
+                />
+              </div>
               {supStatus && (
                 <div
                   style={{

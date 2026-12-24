@@ -3,6 +3,7 @@ import { apiRequest } from "../api/client";
 
 export default function Dashboard({
   galleries,
+  galleriesLoading = false,
   pendingDrive,
   onClearPendingDrive,
   onOpenDriveBrowser,
@@ -16,6 +17,8 @@ export default function Dashboard({
   const [privacy, setPrivacy] = useState("public");
   const [createPassword, setCreatePassword] = useState("");
   const [creating, setCreating] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const totalViews = galleries.reduce((s, g) => s + (g.views_count || 0), 0);
   const totalLikes = galleries.reduce((s, g) => s + (g.likes_count || 0), 0);
@@ -60,16 +63,20 @@ export default function Dashboard({
     }
   }
 
-  async function handleDelete(id) {
-    if (!window.confirm("Delete this gallery and its uploaded files?")) return;
+  async function confirmAndDelete() {
+    if (!confirmDelete) return;
+    setDeleting(true);
     try {
-      await apiRequest(`/api/galleries/${encodeURIComponent(id)}`, {
+      await apiRequest(`/api/galleries/${encodeURIComponent(confirmDelete.id)}`, {
         method: "DELETE",
       });
+      setConfirmDelete(null);
       await onRefreshGalleries();
       onToast("Gallery deleted");
     } catch (err) {
       onToast(err.message, true);
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -115,6 +122,7 @@ export default function Dashboard({
           placeholder="Gallery title (e.g. Summer Wedding)"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
+          disabled={creating}
           required
         />
         <input
@@ -123,6 +131,7 @@ export default function Dashboard({
           placeholder="Optional Google Drive folder link or ID"
           value={driveUrl}
           onChange={(e) => setDriveUrl(e.target.value)}
+          disabled={creating}
         />
         <select
           className="select"
@@ -163,7 +172,19 @@ export default function Dashboard({
         </button>
       </form>
 
-      {galleries.length === 0 ? (
+      {galleriesLoading && galleries.length === 0 ? (
+        <div className="gallery-grid">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="gal-card">
+              <div className="gal-cover img-skeleton" style={{ minHeight: 170 }} />
+              <div className="gal-body">
+                <div className="img-skeleton" style={{ height: 18, width: "60%", borderRadius: 6, marginBottom: 10 }} />
+                <div className="img-skeleton" style={{ height: 12, width: "80%", borderRadius: 6 }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : galleries.length === 0 ? (
         <div className="card" style={{ textAlign: "center", padding: 44 }}>
           <h3 style={{ margin: "0 0 8px" }}>No galleries yet</h3>
           <p style={{ color: "var(--muted)", margin: 0 }}>
@@ -194,9 +215,13 @@ export default function Dashboard({
               <div className="gal-body">
                 <h3>{g.title}</h3>
                 <div className="gal-meta">
-                  {g.items_count} items · {g.views_count} views ·{" "}
-                  {g.likes_count} likes · {g.downloads_count} downloads
-                  {g.selections_count ? ` · ★ ${g.selections_count} picks` : ""}
+                  {g.items_count} {g.items_count === 1 ? "item" : "items"} ·{" "}
+                  {g.views_count} {g.views_count === 1 ? "view" : "views"} ·{" "}
+                  {g.likes_count} {g.likes_count === 1 ? "like" : "likes"} ·{" "}
+                  {g.downloads_count} {g.downloads_count === 1 ? "download" : "downloads"}
+                  {g.selections_count
+                    ? ` · ★ ${g.selections_count} ${g.selections_count === 1 ? "pick" : "picks"}`
+                    : ""}
                 </div>
                 <div className="gal-meta">/gallery/{g.slug}</div>
                 <div className="gal-actions">
@@ -219,7 +244,7 @@ export default function Dashboard({
                     type="button"
                     className="btn btn-danger btn-sm"
                     style={{ marginLeft: "auto" }}
-                    onClick={() => handleDelete(g.id)}
+                    onClick={() => setConfirmDelete({ id: g.id, title: g.title })}
                   >
                     Delete
                   </button>
@@ -227,6 +252,54 @@ export default function Dashboard({
               </div>
             </article>
           ))}
+        </div>
+      )}
+
+      {confirmDelete && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Delete Gallery"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !deleting) setConfirmDelete(null);
+          }}
+        >
+          <div className="modal-card">
+            <div className="modal-head">
+              <h2>Delete Gallery</h2>
+              <button
+                type="button"
+                className="modal-close"
+                aria-label="Close"
+                disabled={deleting}
+                onClick={() => setConfirmDelete(null)}
+              >
+                &times;
+              </button>
+            </div>
+            <p className="modal-sub">
+              Delete <strong>{confirmDelete.title}</strong> and its uploaded files? This cannot be undone.
+            </p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn"
+                disabled={deleting}
+                onClick={() => setConfirmDelete(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={deleting}
+                onClick={confirmAndDelete}
+              >
+                {deleting ? "Deleting…" : "Delete Gallery"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </>

@@ -76,6 +76,7 @@ const HERO_IMAGES = [
 
 export default function PublicHome() {
   const [galleries, setGalleries] = useState([]);
+  const [authUser, setAuthUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [splitPct, setSplitPct] = useState(50);
@@ -87,14 +88,30 @@ export default function PublicHome() {
   const [loadedCovers, setLoadedCovers] = useState({});
   const sliderRef = useRef(null);
 
+  const sliderPhotos = [
+    { src: "/uploads/demo/colorful-interior-by-polina-kuzovkova-0.webp", name: "IMG_9720.JPG" },
+    { src: "/uploads/demo/colorful-interior-by-polina-kuzovkova-1.webp", name: "IMG_9721.JPG" },
+    { src: "/uploads/demo/colorful-interior-by-polina-kuzovkova-2.webp", name: "IMG_9722.JPG" },
+    { src: "/uploads/demo/colorful-interior-by-polina-kuzovkova-3.webp", name: "IMG_9723.JPG" },
+    { src: "/uploads/demo/colorful-interior-by-polina-kuzovkova-4.webp", name: "IMG_9724.JPG" },
+    { src: "/uploads/demo/colorful-interior-by-polina-kuzovkova-5.webp", name: "IMG_9725.JPG" },
+  ];
+
   async function loadPublic() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/public/galleries");
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Could not load galleries.");
+      const [pubRes, meRes] = await Promise.all([
+        fetch("/api/public/galleries"),
+        fetch("/api/auth/me"),
+      ]);
+      const data = await pubRes.json().catch(() => ({}));
+      if (!pubRes.ok) throw new Error(data.error || "Could not load galleries.");
       setGalleries(data.galleries || []);
+      if (meRes.ok) {
+        const meData = await meRes.json().catch(() => ({}));
+        setAuthUser(meData.user || null);
+      }
     } catch (err) {
       setError(err.message || "Could not load galleries.");
     } finally {
@@ -102,12 +119,22 @@ export default function PublicHome() {
     }
   }
 
+  async function handleSignOut() {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    setAuthUser(null);
+  }
+
   useEffect(() => {
     loadPublic();
-    // Preload hero comparison images immediately
-    for (const src of HERO_IMAGES) {
+    for (const item of sliderPhotos) {
       const img = new Image();
-      img.src = src;
+      img.src = item.src;
+    }
+    if (window.location.hash) {
+      setTimeout(() => {
+        const target = document.querySelector(window.location.hash);
+        if (target) target.scrollIntoView({ behavior: "smooth" });
+      }, 120);
     }
   }, []);
 
@@ -214,12 +241,39 @@ export default function PublicHome() {
             <a href="#faq" className="home-nav-link">
               FAQ
             </a>
-            <a href="/editor?mode=login" className="home-nav-link">
-              Sign In
-            </a>
-            <a href="/editor" className="home-nav-cta">
-              Try the Editor →
-            </a>
+            {authUser ? (
+              <>
+                <span style={{ fontSize: 13, fontWeight: 700, color: "#57534e" }}>
+                  {authUser.brand_name || authUser.name}
+                </span>
+                <a href="/editor" className="home-nav-cta">
+                  Dashboard →
+                </a>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="home-nav-link"
+                  style={{
+                    background: "none",
+                    border: "1px solid #d6d3d1",
+                    borderRadius: 10,
+                    padding: "8px 14px",
+                    cursor: "pointer",
+                  }}
+                >
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <a href="/editor?mode=login" className="home-nav-link">
+                  Sign In
+                </a>
+                <a href="/editor" className="home-nav-cta">
+                  Try the Editor →
+                </a>
+              </>
+            )}
           </nav>
         </header>
       </div>
@@ -300,7 +354,7 @@ export default function PublicHome() {
             }}
           >
             <a href="/editor" className="home-btn-dark">
-              Try the Editor
+              {authUser ? "Open Dashboard" : "Try the Editor"}
             </a>
             <a href="#examples" className="home-btn-soft">
               See Live Galleries
@@ -365,10 +419,10 @@ export default function PublicHome() {
                 pointerEvents: "none",
               }}
             >
-              {HERO_IMAGES.map((src, i) => (
+              {sliderPhotos.map((item, i) => (
                 <img
                   key={i}
-                  src={src}
+                  src={item.src}
                   alt=""
                   draggable={false}
                   style={{
@@ -381,7 +435,7 @@ export default function PublicHome() {
               ))}
             </div>
 
-            {/* Left Layer: Plain Google Drive Folder Mock */}
+            {/* Left Layer: Plain Google Drive Folder Mock (exact same 6 photos) */}
             <div
               style={{
                 position: "absolute",
@@ -424,7 +478,7 @@ export default function PublicHome() {
                   flex: 1,
                 }}
               >
-                {HERO_IMAGES.map((src, i) => (
+                {sliderPhotos.map((item, i) => (
                   <div
                     key={i}
                     style={{
@@ -434,6 +488,7 @@ export default function PublicHome() {
                       display: "flex",
                       flexDirection: "column",
                       gap: 4,
+                      minWidth: 0,
                     }}
                   >
                     <div
@@ -445,10 +500,10 @@ export default function PublicHome() {
                         textOverflow: "ellipsis",
                       }}
                     >
-                      IMG_{9720 + i}.JPG
+                      {item.name}
                     </div>
                     <img
-                      src={src}
+                      src={item.src}
                       alt=""
                       draggable={false}
                       style={{

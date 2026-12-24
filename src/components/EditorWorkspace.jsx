@@ -17,6 +17,8 @@ export default function EditorWorkspace({
   const [settingCoverId, setSettingCoverId] = useState("");
   const [savingDesign, setSavingDesign] = useState(false);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
+  const [sendingInvite, setSendingInvite] = useState(false);
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState(null);
   const [draggedIdx, setDraggedIdx] = useState(null);
   const draggedIdxRef = useRef(null);
   const [dropTargetIdx, setDropTargetIdx] = useState(null);
@@ -24,6 +26,7 @@ export default function EditorWorkspace({
 
   // Media URL form
   const [mediaUrl, setMediaUrl] = useState("");
+  const [mediaTitle, setMediaTitle] = useState("");
   const [mediaType, setMediaType] = useState("video");
 
   // Design form state (synced to live preview on every keystroke)
@@ -183,10 +186,15 @@ export default function EditorWorkspace({
         `/api/galleries/${encodeURIComponent(gallery.id)}/items/url`,
         {
           method: "POST",
-          body: JSON.stringify({ url: mediaUrl.trim(), type: mediaType }),
+          body: JSON.stringify({
+            url: mediaUrl.trim(),
+            title: mediaTitle.trim(),
+            type: mediaType,
+          }),
         }
       );
       setMediaUrl("");
+      setMediaTitle("");
       setItems((prev) => [...prev, res.item]);
       onToast("Media added!");
     } catch (err) {
@@ -347,6 +355,8 @@ export default function EditorWorkspace({
 
   async function handleSendInvite(e) {
     e.preventDefault();
+    if (sendingInvite) return;
+    setSendingInvite(true);
     try {
       const res = await apiRequest(
         `/api/galleries/${encodeURIComponent(gallery.id)}/share-email`,
@@ -361,6 +371,7 @@ export default function EditorWorkspace({
       );
       const sentTo = inviteTo.trim();
       setInviteTo("");
+      setInviteMsg("");
       onToast(
         res.mail.smtp_configured
           ? `Invite emailed to ${sentTo}!`
@@ -368,6 +379,8 @@ export default function EditorWorkspace({
       );
     } catch (err) {
       onToast(err.message, true);
+    } finally {
+      setSendingInvite(false);
     }
   }
 
@@ -571,6 +584,14 @@ export default function EditorWorkspace({
                     onChange={(e) => setMediaUrl(e.target.value)}
                     required
                     style={{ flex: "2 1 180px" }}
+                  />
+                  <input
+                    className="input"
+                    type="text"
+                    placeholder="Optional title / filename"
+                    value={mediaTitle}
+                    onChange={(e) => setMediaTitle(e.target.value)}
+                    style={{ flex: "1 1 150px" }}
                   />
                   <select
                     className="select"
@@ -805,6 +826,14 @@ export default function EditorWorkspace({
                 </div>
                 <div className="field">
                   <label htmlFor="g-layout">Layout</label>
+                  <input
+                    className="input"
+                    type="text"
+                    placeholder="Optional title / filename"
+                    value={mediaTitle}
+                    onChange={(e) => setMediaTitle(e.target.value)}
+                    style={{ flex: "1 1 150px" }}
+                  />
                   <select
                     className="select"
                     id="g-layout"
@@ -820,6 +849,14 @@ export default function EditorWorkspace({
                 </div>
                 <div className="field">
                   <label htmlFor="g-theme">Theme</label>
+                  <input
+                    className="input"
+                    type="text"
+                    placeholder="Optional title / filename"
+                    value={mediaTitle}
+                    onChange={(e) => setMediaTitle(e.target.value)}
+                    style={{ flex: "1 1 150px" }}
+                  />
                   <select
                     className="select"
                     id="g-theme"
@@ -834,6 +871,14 @@ export default function EditorWorkspace({
                 </div>
                 <div className="field">
                   <label htmlFor="g-cols">Desktop Columns</label>
+                  <input
+                    className="input"
+                    type="text"
+                    placeholder="Optional title / filename"
+                    value={mediaTitle}
+                    onChange={(e) => setMediaTitle(e.target.value)}
+                    style={{ flex: "1 1 150px" }}
+                  />
                   <select
                     className="select"
                     id="g-cols"
@@ -920,6 +965,14 @@ export default function EditorWorkspace({
               <div className="form-grid">
                 <div className="field">
                   <label htmlFor="p-privacy">Visibility</label>
+                  <input
+                    className="input"
+                    type="text"
+                    placeholder="Optional title / filename"
+                    value={mediaTitle}
+                    onChange={(e) => setMediaTitle(e.target.value)}
+                    style={{ flex: "1 1 150px" }}
+                  />
                   <select
                     className="select"
                     id="p-privacy"

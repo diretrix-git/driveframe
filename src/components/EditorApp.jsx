@@ -18,6 +18,7 @@ export default function EditorApp() {
   const [googleOAuth, setGoogleOAuth] = useState({ configured: false });
   const [view, setView] = useState("dashboard"); // 'dashboard' | 'editor' | 'account'
   const [galleries, setGalleries] = useState([]);
+  const [galleriesLoading, setGalleriesLoading] = useState(false);
   const [activeGalleryId, setActiveGalleryId] = useState("");
   const [pendingDrive, setPendingDrive] = useState(
     urlParams.get("drive") || pathDriveId || ""
@@ -42,8 +43,13 @@ export default function EditorApp() {
   }
 
   async function refreshGalleries() {
-    const data = await apiRequest("/api/galleries");
-    setGalleries(data.galleries || []);
+    setGalleriesLoading(true);
+    try {
+      const data = await apiRequest("/api/galleries");
+      setGalleries(data.galleries || []);
+    } finally {
+      setGalleriesLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -62,6 +68,11 @@ export default function EditorApp() {
 
         if (data.user) {
           await refreshGalleries();
+          const qGal = urlParams.get("gallery");
+          if (qGal) {
+            setActiveGalleryId(qGal);
+            setView("editor");
+          }
         }
       } catch (err) {
         showToast(err.message, true);
@@ -177,6 +188,7 @@ export default function EditorApp() {
         <EditorWorkspace
           galleryId={activeGalleryId}
           onBack={async () => {
+            window.history.replaceState({}, "", "/editor");
             setView("dashboard");
             await refreshGalleries();
           }}
@@ -195,14 +207,17 @@ export default function EditorApp() {
         <main className="container">
           <Dashboard
             galleries={galleries}
+            galleriesLoading={galleriesLoading}
             pendingDrive={pendingDrive}
             onClearPendingDrive={() => setPendingDrive("")}
             onOpenDriveBrowser={openDriveBrowser}
             onGalleryCreated={(id) => {
+              window.history.replaceState({}, "", `/editor?gallery=${encodeURIComponent(id)}`);
               setActiveGalleryId(id);
               setView("editor");
             }}
             onOpenGallery={(id) => {
+              window.history.replaceState({}, "", `/editor?gallery=${encodeURIComponent(id)}`);
               setActiveGalleryId(id);
               setView("editor");
             }}

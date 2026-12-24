@@ -545,11 +545,15 @@ export default function GalleryViewer({ slug }) {
             {items.length} {items.length === 1 ? "item" : "items"}
           </span>
           <span>·</span>
-          <span>{gallery.views_count} views</span>
+          <span>
+            {gallery.views_count} {gallery.views_count === 1 ? "view" : "views"}
+          </span>
           {gallery.allow_likes && (
             <>
               <span>·</span>
-              <span>{gallery.likes_count} likes</span>
+              <span>
+                {gallery.likes_count} {gallery.likes_count === 1 ? "like" : "likes"}
+              </span>
             </>
           )}
         </div>
@@ -921,16 +925,18 @@ export default function GalleryViewer({ slug }) {
           >
             &times;
           </button>
-          <button
-            className="lb-nav lb-prev"
-            type="button"
-            aria-label="Previous"
-            onClick={() =>
-              setLightboxIdx((i) => (i - 1 + items.length) % items.length)
-            }
-          >
-            &#8249;
-          </button>
+          {items.length > 1 && (
+            <button
+              className="lb-nav lb-prev"
+              type="button"
+              aria-label="Previous"
+              onClick={() =>
+                setLightboxIdx((i) => (i - 1 + items.length) % items.length)
+              }
+            >
+              &#8249;
+            </button>
+          )}
           <div className="lb-stage">
             {activeLbItem.type === "video" ? (
               toEmbedUrl(activeLbItem.url) ? (
@@ -963,14 +969,16 @@ export default function GalleryViewer({ slug }) {
               />
             )}
           </div>
-          <button
-            className="lb-nav lb-next"
-            type="button"
-            aria-label="Next"
-            onClick={() => setLightboxIdx((i) => (i + 1) % items.length)}
-          >
-            &#8250;
-          </button>
+          {items.length > 1 && (
+            <button
+              className="lb-nav lb-next"
+              type="button"
+              aria-label="Next"
+              onClick={() => setLightboxIdx((i) => (i + 1) % items.length)}
+            >
+              &#8250;
+            </button>
+          )}
           <div className="lb-bar">
             <div>
               <div className="lb-title">
