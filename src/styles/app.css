@@ -938,10 +938,12 @@ a { color: inherit; text-decoration: none; }
     gap: 10px !important;
   }
   .selection-bar {
-    position: sticky;
+    position: fixed;
     bottom: 12px;
     left: 12px;
     right: 12px;
+    transform: none;
+    max-width: calc(100vw - 24px);
     z-index: 50;
     flex-wrap: wrap;
     justify-content: center;
