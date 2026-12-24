@@ -2,6 +2,7 @@ import { Component, useEffect, useState } from "react";
 import EditorApp from "./components/EditorApp";
 import GalleryViewer from "./components/GalleryViewer";
 import LegalPage from "./components/LegalPage";
+import PublicHome from "./components/PublicHome";
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -113,8 +114,10 @@ export default function App() {
         )}
       />
     );
-  } else {
+  } else if (pathname === "/editor" || pathname.startsWith("/editor/")) {
     content = <EditorApp />;
+  } else {
+    content = <PublicHome />;
   }
 
   return (

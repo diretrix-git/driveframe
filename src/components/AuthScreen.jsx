@@ -284,14 +284,14 @@ export default function AuthScreen({
 
         <div className="demo-hint">
           <span>
-            Demo: <strong>demo@picspot.local</strong> / <strong>demo1234</strong>
+            Demo: <strong>demo@driveframe.local</strong> / <strong>demo1234</strong>
           </span>
           <button
             type="button"
             className="btn btn-sm"
             onClick={() => {
               setMode("login");
-              setEmail("demo@picspot.local");
+              setEmail("demo@driveframe.local");
               setPassword("demo1234");
             }}
           >

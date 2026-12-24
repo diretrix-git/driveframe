@@ -27,6 +27,7 @@ export default function GalleryViewer({ slug }) {
   const [items, setItems] = useState([]);
   const [filterMode, setFilterMode] = useState("all");
   const [lightboxIdx, setLightboxIdx] = useState(-1);
+  const [lbImgReady, setLbImgReady] = useState(true);
   const [showSelModal, setShowSelModal] = useState(false);
 
   const [selName, setSelName] = useState("");
@@ -136,6 +137,27 @@ export default function GalleryViewer({ slug }) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showSelModal, lightboxIdx, items.length]);
+
+  // Preload adjacent lightbox images for instant Next/Previous switching
+  useEffect(() => {
+    if (lightboxIdx < 0 || items.length < 2) return;
+    setLbImgReady(false);
+    const neighbors = [
+      (lightboxIdx + 1) % items.length,
+      (lightboxIdx - 1 + items.length) % items.length,
+      (lightboxIdx + 2) % items.length,
+    ];
+    for (const idx of neighbors) {
+      const it = items[idx];
+      if (!it || it.type === "video") continue;
+      const base = it.cdn_url || it.url || "";
+      const src = base.startsWith("/cdn/media/") ? `${base}?w=1400` : base;
+      if (src) {
+        const img = new Image();
+        img.src = src;
+      }
+    }
+  }, [lightboxIdx, items]);
 
   async function handleUnlock(e) {
     e.preventDefault();
@@ -766,9 +788,13 @@ export default function GalleryViewer({ slug }) {
               )
             ) : (
               <img
+                key={activeLbItem.id}
+                className={lbImgReady ? "lb-ready" : "lb-loading"}
+                onLoad={() => setLbImgReady(true)}
+                onError={() => setLbImgReady(true)}
                 src={
                   (activeLbItem.cdn_url || activeLbItem.url).startsWith("/cdn/media/")
-                    ? `${activeLbItem.cdn_url || activeLbItem.url}?w=2048`
+                    ? `${activeLbItem.cdn_url || activeLbItem.url}?w=1400`
                     : activeLbItem.cdn_url || activeLbItem.url
                 }
                 alt={activeLbItem.title || activeLbItem.filename}

@@ -665,10 +665,13 @@ a { color: inherit; text-decoration: none; }
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 56px 68px 76px; touch-action: pan-y;
 }
-.lb-stage { max-width: 100%; max-height: 100%; display: flex; align-items: center; justify-content: center; }
+.lb-stage { max-width: 100%; max-height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
 .lb-stage img, .lb-stage video, .lb-stage iframe {
   max-width: 90vw; max-height: 76vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  transition: opacity 0.22s ease, transform 0.22s ease;
 }
+.lb-stage img.lb-loading { opacity: 0.35; transform: scale(0.985); }
+.lb-stage img.lb-ready { opacity: 1; transform: scale(1); }
 .lb-stage iframe { width: min(90vw, 960px); aspect-ratio: 16 / 9; border: 0; }
 .lb-close {
   position: fixed; top: 14px; right: 16px; width: 40px; height: 40px; border-radius: 50%;
