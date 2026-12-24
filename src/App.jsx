@@ -1,6 +1,7 @@
 import { Component, useEffect, useState } from "react";
 import EditorApp from "./components/EditorApp";
 import GalleryViewer from "./components/GalleryViewer";
+import LegalPage from "./components/LegalPage";
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -99,16 +100,22 @@ function OfflineBanner() {
 
 export default function App() {
   const pathname = window.location.pathname;
-  const content =
-    pathname === "/gallery" || pathname.startsWith("/gallery/") ? (
+  let content;
+  if (pathname === "/privacy") {
+    content = <LegalPage type="privacy" />;
+  } else if (pathname === "/terms") {
+    content = <LegalPage type="terms" />;
+  } else if (pathname === "/gallery" || pathname.startsWith("/gallery/")) {
+    content = (
       <GalleryViewer
         slug={decodeURIComponent(
           pathname.replace(/^\/gallery\/?/, "").replace(/\/+$/, "")
         )}
       />
-    ) : (
-      <EditorApp />
     );
+  } else {
+    content = <EditorApp />;
+  }
 
   return (
     <ErrorBoundary>

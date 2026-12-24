@@ -618,7 +618,8 @@ export default function GalleryViewer({ slug }) {
       {!gallery.hide_branding && (
         <footer className="gal-footer">
           Delivered with <strong>DriveFrame</strong> ·{" "}
-          <a href="/">Create your own Google Drive gallery</a>
+          <a href="/">Create your own Google Drive gallery</a> ·{" "}
+          <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
         </footer>
       )}
 

@@ -298,6 +298,22 @@ export default function AuthScreen({
             Use Demo
           </button>
         </div>
+        <div
+          style={{
+            marginTop: 14,
+            textAlign: "center",
+            fontSize: 12,
+            color: "var(--muted)",
+          }}
+        >
+          <a href="/privacy" style={{ color: "inherit" }}>
+            Privacy Policy
+          </a>{" "}
+          ·{" "}
+          <a href="/terms" style={{ color: "inherit" }}>
+            Terms of Service
+          </a>
+        </div>
       </div>
     </div>
   );
