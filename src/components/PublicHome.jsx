@@ -29,15 +29,20 @@ export default function PublicHome() {
       <header className="topbar">
         <a className="brand" href="/">
           <img
-            src="/static/logo_bg.svg"
+            src="/static/logo_text.svg"
             alt="DriveFrame"
-            style={{ width: 32, height: 32, borderRadius: 8 }}
+            style={{ height: 26 }}
           />
-          <span>DriveFrame</span>
         </a>
-        <div className="topbar-actions">
+        <div className="topbar-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <a className="btn btn-sm" href="/editor?mode=login">
+            Sign In
+          </a>
+          <a className="btn btn-sm" href="/editor?mode=register">
+            Sign Up
+          </a>
           <a className="btn btn-primary btn-sm" href="/editor">
-            Studio Editor →
+            + Add Gallery
           </a>
         </div>
       </header>

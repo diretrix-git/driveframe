@@ -22,6 +22,8 @@ export default function EditorApp() {
     urlParams.get("drive") || pathDriveId || ""
   );
   const [resetToken, setResetToken] = useState(urlParams.get("reset_token") || "");
+  const initialAuthMode =
+    urlParams.get("mode") === "register" ? "register" : "login";
 
   const [driveModalOpen, setDriveModalOpen] = useState(false);
   const driveCallbackRef = useRef(null);
@@ -98,6 +100,7 @@ export default function EditorApp() {
     return (
       <div className="editor-root">
         <AuthScreen
+          initialMode={initialAuthMode}
           resetToken={resetToken}
           pendingDrive={pendingDrive}
           googleOAuth={googleOAuth}
