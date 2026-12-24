@@ -955,7 +955,7 @@ html {
   scroll-behavior: smooth;
 }
 #features, #examples, #faq {
-  scroll-margin-top: 96px;
+  scroll-margin-top: 120px;
 }
 
 .home-nav {
