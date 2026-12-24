@@ -151,39 +151,49 @@ async function start() {
   console.log("PostgreSQL connected, schema migrated, and demo galleries ready.");
 
   const server = http.createServer(async (req, res) => {
-    applySecurityHeaders(res);
-    const urlObj = new URL(
-      req.url || "/",
-      `http://${req.headers.host || "localhost"}`
-    );
-    const pathname = urlObj.pathname;
-
-    if (pathname.startsWith("/api/")) {
-      await handleApi(req, res, pathname, urlObj);
-      return;
-    }
-
-    const cdnMatch = pathname.match(/^\/cdn\/media\/([^/]+)$/);
-    if (cdnMatch) {
-      const currentUser = await getCurrentUser(req);
-      await handleCdnMedia(
-        req,
-        res,
-        decodeURIComponent(cdnMatch[1]),
-        urlObj,
-        currentUser
+    try {
+      applySecurityHeaders(res);
+      const urlObj = new URL(
+        req.url || "/",
+        `http://${req.headers.host || "localhost"}`
       );
-      return;
-    }
+      const pathname = urlObj.pathname;
 
-    const filePath = resolveStaticFile(pathname);
-    if (!filePath) {
-      res.writeHead(404, { "Content-Type": "text/plain" });
-      res.end("Not Found");
-      return;
-    }
+      if (pathname.startsWith("/api/")) {
+        await handleApi(req, res, pathname, urlObj);
+        return;
+      }
 
-    serveCompressedOrStatic(req, res, filePath);
+      const cdnMatch = pathname.match(/^\/cdn\/media\/([^/]+)$/);
+      if (cdnMatch) {
+        const currentUser = await getCurrentUser(req);
+        await handleCdnMedia(
+          req,
+          res,
+          decodeURIComponent(cdnMatch[1]),
+          urlObj,
+          currentUser
+        );
+        return;
+      }
+
+      const filePath = resolveStaticFile(pathname);
+      if (!filePath) {
+        res.writeHead(404, { "Content-Type": "text/plain" });
+        res.end("Not Found");
+        return;
+      }
+
+      serveCompressedOrStatic(req, res, filePath);
+    } catch (err) {
+      console.error("Unhandled request error:", err);
+      if (!res.headersSent) {
+        res.writeHead(500, { "Content-Type": "text/plain" });
+        res.end("Something went wrong. Please try again.");
+      } else if (!res.writableEnded) {
+        res.end();
+      }
+    }
   });
 
   server.listen(PORT, () => {
