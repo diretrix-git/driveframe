@@ -3,8 +3,13 @@ import { apiRequest } from "../api/client";
 
 export default function AccountIntegrations({ user, onUserChange, onToast }) {
   const [name, setName] = useState(user.name || "");
+  const [email, setEmail] = useState(user.email || "");
+  const [avatarUrl, setAvatarUrl] = useState(user.avatar_url || "");
   const [brandName, setBrandName] = useState(user.brand_name || "");
   const [brandUrl, setBrandUrl] = useState(user.brand_url || "");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [savingProfile, setSavingProfile] = useState(false);
 
   const [intg, setIntg] = useState(null);
   const [outbox, setOutbox] = useState([]);
@@ -42,19 +47,36 @@ export default function AccountIntegrations({ user, onUserChange, onToast }) {
 
   async function handleProfileSave(e) {
     e.preventDefault();
+    setSavingProfile(true);
     try {
+      const payload = {
+        name: name.trim(),
+        avatar_url: avatarUrl.trim(),
+        brand_name: brandName.trim(),
+        brand_url: brandUrl.trim(),
+      };
+      if (!user.google_id && email.trim() !== user.email) {
+        payload.email = email.trim();
+        payload.current_password = currentPassword;
+      }
+      if (newPassword) {
+        payload.new_password = newPassword;
+        payload.current_password = currentPassword;
+      }
       const data = await apiRequest("/api/auth/profile", {
         method: "PATCH",
-        body: JSON.stringify({
-          name: name.trim(),
-          brand_name: brandName.trim(),
-          brand_url: brandUrl.trim(),
-        }),
+        body: JSON.stringify(payload),
       });
       onUserChange(data.user);
+      setEmail(data.user.email || "");
+      setAvatarUrl(data.user.avatar_url || "");
+      setCurrentPassword("");
+      setNewPassword("");
       onToast("Profile saved!");
     } catch (err) {
       onToast(err.message, true);
+    } finally {
+      setSavingProfile(false);
     }
   }
 
@@ -110,7 +132,32 @@ export default function AccountIntegrations({ user, onUserChange, onToast }) {
 
       <div className="form-grid" style={{ marginBottom: 18 }}>
         <form className="card" onSubmit={handleProfileSave}>
-          <h3 style={{ margin: "0 0 14px" }}>Studio Profile</h3>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={name || "Avatar"}
+                style={{ width: 44, height: 44, borderRadius: "50%", objectFit: "cover", border: "1px solid var(--border)" }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: "50%",
+                  background: "var(--accent)",
+                  color: "#fff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontWeight: 800,
+                }}
+              >
+                {(name || user.email || "D").slice(0, 1).toUpperCase()}
+              </div>
+            )}
+            <h3 style={{ margin: 0 }}>Studio Profile</h3>
+          </div>
           <div className="field">
             <label htmlFor="prof-name">Name</label>
             <input
@@ -119,6 +166,31 @@ export default function AccountIntegrations({ user, onUserChange, onToast }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="prof-email">
+              Email {user.google_id ? "(managed by Google)" : ""}
+            </label>
+            <input
+              className="input"
+              id="prof-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={Boolean(user.google_id)}
+              required
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="prof-avatar">Avatar Image URL (Optional)</label>
+            <input
+              className="input"
+              id="prof-avatar"
+              type="url"
+              placeholder="https://..."
+              value={avatarUrl}
+              onChange={(e) => setAvatarUrl(e.target.value)}
             />
           </div>
           <div className="field">
@@ -139,8 +211,34 @@ export default function AccountIntegrations({ user, onUserChange, onToast }) {
               onChange={(e) => setBrandUrl(e.target.value)}
             />
           </div>
-          <button className="btn btn-primary" type="submit">
-            Save Profile
+          {user.has_password && (
+            <div className="field">
+              <label htmlFor="prof-cur-pw">Current Password (for email/password changes)</label>
+              <input
+                className="input"
+                id="prof-cur-pw"
+                type="password"
+                placeholder="Leave blank unless changing email or password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+              />
+            </div>
+          )}
+          <div className="field">
+            <label htmlFor="prof-new-pw">
+              {user.has_password ? "New Password (Optional)" : "Set Account Password (Optional)"}
+            </label>
+            <input
+              className="input"
+              id="prof-new-pw"
+              type="password"
+              placeholder="Min 6 characters"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+          </div>
+          <button className="btn btn-primary" type="submit" disabled={savingProfile}>
+            {savingProfile ? "Saving…" : "Save Profile"}
           </button>
         </form>
 

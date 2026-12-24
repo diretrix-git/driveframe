@@ -100,7 +100,18 @@ function OfflineBanner() {
 }
 
 export default function App() {
-  const pathname = window.location.pathname;
+  const [pathname, setPathname] = useState(window.location.pathname);
+
+  useEffect(() => {
+    const onNav = () => setPathname(window.location.pathname);
+    window.addEventListener("popstate", onNav);
+    window.addEventListener("df:navigate", onNav);
+    return () => {
+      window.removeEventListener("popstate", onNav);
+      window.removeEventListener("df:navigate", onNav);
+    };
+  }, []);
+
   let content;
   if (pathname === "/privacy") {
     content = <LegalPage type="privacy" />;

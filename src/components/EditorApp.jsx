@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiRequest, setCsrfToken } from "../api/client";
 import AuthScreen from "./AuthScreen";
 import BrandWordmark from "./BrandWordmark";
+import { navigate } from "../utils/nav";
 import Dashboard from "./Dashboard";
 import EditorWorkspace from "./EditorWorkspace";
 import AccountIntegrations from "./AccountIntegrations";
@@ -62,8 +63,10 @@ export default function EditorApp() {
 
         if (urlParams.get("oauth_error")) {
           showToast(urlParams.get("oauth_error"), true);
+          window.history.replaceState({}, "", window.location.pathname);
         } else if (urlParams.get("google_connected") === "1") {
           showToast("Google Drive connected!");
+          window.history.replaceState({}, "", window.location.pathname);
         }
 
         if (data.user) {
@@ -139,7 +142,14 @@ export default function EditorApp() {
       <header className="topbar">
         <div className="topbar-inner">
           <div className="top-left">
-            <a href="/" className="logo-link">
+            <a
+              href="/"
+              className="logo-link"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate("/");
+              }}
+            >
               <BrandWordmark size={20} />
             </a>
             <button

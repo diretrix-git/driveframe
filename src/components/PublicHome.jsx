@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import BrandWordmark from "./BrandWordmark";
+import { navigate } from "../utils/nav";
 
 const STEPS = [
   {
@@ -77,11 +78,13 @@ const HERO_IMAGES = [
 export default function PublicHome() {
   const [galleries, setGalleries] = useState([]);
   const [authUser, setAuthUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [splitPct, setSplitPct] = useState(50);
   const [dragging, setDragging] = useState(false);
   const [driveInput, setDriveInput] = useState("");
+  const [driveError, setDriveError] = useState("");
   const [openFaq, setOpenFaq] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const [parallaxY, setParallaxY] = useState(0);
@@ -115,6 +118,7 @@ export default function PublicHome() {
     } catch (err) {
       setError(err.message || "Could not load galleries.");
     } finally {
+      setAuthLoading(false);
       setLoading(false);
     }
   }
@@ -204,14 +208,15 @@ export default function PublicHome() {
     e.preventDefault();
     const val = driveInput.trim();
     if (!val) {
-      window.location.href = "/editor";
+      setDriveError("Paste a Google Drive folder link first, or click Try the Editor.");
       return;
     }
+    setDriveError("");
     const match =
       val.match(/\/folders\/([a-zA-Z0-9_-]+)/) ||
       val.match(/[?&]id=([a-zA-Z0-9_-]+)/);
     const id = match ? match[1] : val;
-    window.location.href = `/editor?drive=${encodeURIComponent(id)}`;
+    navigate(`/editor?drive=${encodeURIComponent(id)}`);
   }
 
   return (
@@ -221,6 +226,10 @@ export default function PublicHome() {
         <header className={`home-nav ${scrolled ? "is-scrolled" : ""}`}>
           <a
             href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate("/");
+            }}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -241,12 +250,25 @@ export default function PublicHome() {
             <a href="#faq" className="home-nav-link">
               FAQ
             </a>
-            {authUser ? (
+            {authLoading ? (
+              <span
+                className="img-skeleton"
+                aria-hidden="true"
+                style={{ width: 150, height: 38, borderRadius: 10, display: "inline-block" }}
+              />
+            ) : authUser ? (
               <>
                 <span style={{ fontSize: 13, fontWeight: 700, color: "#57534e" }}>
                   {authUser.brand_name || authUser.name}
                 </span>
-                <a href="/editor" className="home-nav-cta">
+                <a
+                  href="/editor"
+                  className="home-nav-cta"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate("/editor");
+                  }}
+                >
                   Dashboard →
                 </a>
                 <button
@@ -266,10 +288,24 @@ export default function PublicHome() {
               </>
             ) : (
               <>
-                <a href="/editor?mode=login" className="home-nav-link">
+                <a
+                  href="/editor?mode=login"
+                  className="home-nav-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate("/editor?mode=login");
+                  }}
+                >
                   Sign In
                 </a>
-                <a href="/editor" className="home-nav-cta">
+                <a
+                  href="/editor"
+                  className="home-nav-cta"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate("/editor");
+                  }}
+                >
                   Try the Editor →
                 </a>
               </>
@@ -336,12 +372,20 @@ export default function PublicHome() {
               aria-label="Paste a Google Drive folder link"
               placeholder="Paste a Google Drive folder link…"
               value={driveInput}
-              onChange={(e) => setDriveInput(e.target.value)}
+              onChange={(e) => {
+                setDriveInput(e.target.value);
+                if (driveError) setDriveError("");
+              }}
             />
             <button type="submit" className="home-btn-warm">
               Create Gallery →
             </button>
           </form>
+          {driveError && (
+            <div style={{ color: "#dc2626", fontSize: 13, fontWeight: 600, marginTop: 8 }}>
+              {driveError}
+            </div>
+          )}
 
           <div
             className="hero-stagger"
@@ -790,12 +834,12 @@ export default function PublicHome() {
             fontSize: 13,
           }}
         >
-          <a href="/editor">Studio Editor</a>
-          <a href="/pricing">Free Plan</a>
-          <a href="/domains">Custom Domain</a>
-          <a href="/support">Support</a>
-          <a href="/privacy">Privacy Policy</a>
-          <a href="/terms">Terms of Service</a>
+          <a href="/editor" onClick={(e) => { e.preventDefault(); navigate("/editor"); }}>Studio Editor</a>
+          <a href="/pricing" onClick={(e) => { e.preventDefault(); navigate("/pricing"); }}>Free Plan</a>
+          <a href="/domains" onClick={(e) => { e.preventDefault(); navigate("/domains"); }}>Custom Domain</a>
+          <a href="/support" onClick={(e) => { e.preventDefault(); navigate("/support"); }}>Support</a>
+          <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate("/privacy"); }}>Privacy Policy</a>
+          <a href="/terms" onClick={(e) => { e.preventDefault(); navigate("/terms"); }}>Terms of Service</a>
         </div>
       </footer>
     </div>

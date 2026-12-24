@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { navigate } from "../utils/nav";
 
 export default function LegalPage({ type }) {
   const [authUser, setAuthUser] = useState(null);
@@ -84,6 +85,10 @@ export default function LegalPage({ type }) {
         >
           <a
             href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate("/");
+            }}
             style={{
               color: "#b45309",
               textDecoration: "none",
@@ -98,6 +103,10 @@ export default function LegalPage({ type }) {
               <a
                 key={t.key}
                 href={t.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(t.href);
+                }}
                 style={{
                   color: type === t.key ? "#1c1917" : "#78716c",
                   fontWeight: type === t.key ? 700 : 500,
