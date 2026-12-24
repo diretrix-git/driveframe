@@ -24,6 +24,7 @@ export default function DriveBrowserModal({ isOpen, onClose, onSelectFolder }) {
 
   useEffect(() => {
     if (isOpen) {
+      setQuery("");
       loadFolders("");
     }
   }, [isOpen]);

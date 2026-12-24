@@ -14,6 +14,7 @@ export default function Dashboard({
   const [title, setTitle] = useState("");
   const [driveUrl, setDriveUrl] = useState(pendingDrive || "");
   const [privacy, setPrivacy] = useState("public");
+  const [createPassword, setCreatePassword] = useState("");
   const [creating, setCreating] = useState(false);
 
   const totalViews = galleries.reduce((s, g) => s + (g.views_count || 0), 0);
@@ -34,11 +35,13 @@ export default function Dashboard({
           title: title.trim(),
           drive_folder_url: driveUrl.trim(),
           privacy,
+          password: privacy === "password" ? createPassword : "",
         }),
       });
       setTitle("");
       setDriveUrl("");
       setPrivacy("public");
+      setCreatePassword("");
       onClearPendingDrive();
       window.history.replaceState({}, "", "/editor");
       await onRefreshGalleries();
@@ -132,6 +135,17 @@ export default function Dashboard({
           <option value="private">🔒 Private (Only Me)</option>
           <option value="password">🔑 Password</option>
         </select>
+        {privacy === "password" && (
+          <input
+            className="input"
+            type="password"
+            aria-label="Gallery password"
+            placeholder="Set gallery password"
+            value={createPassword}
+            onChange={(e) => setCreatePassword(e.target.value)}
+            required
+          />
+        )}
         <button
           type="button"
           className="btn"

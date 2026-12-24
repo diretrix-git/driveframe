@@ -14,6 +14,9 @@ export default function EditorWorkspace({
   const [previewViewport, setPreviewViewport] = useState("desktop");
   const [mobileShowPreview, setMobileShowPreview] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [settingCoverId, setSettingCoverId] = useState("");
+  const [savingDesign, setSavingDesign] = useState(false);
+  const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [draggedIdx, setDraggedIdx] = useState(null);
   const draggedIdxRef = useRef(null);
   const [dropTargetIdx, setDropTargetIdx] = useState(null);
@@ -226,6 +229,7 @@ export default function EditorWorkspace({
   }
 
   async function handleSetCover(itemId) {
+    setSettingCoverId(itemId);
     try {
       await apiRequest(
         `/api/galleries/${encodeURIComponent(gallery.id)}/items/${encodeURIComponent(itemId)}`,
@@ -235,6 +239,8 @@ export default function EditorWorkspace({
       onToast("Cover updated!");
     } catch (err) {
       onToast(err.message, true);
+    } finally {
+      setSettingCoverId("");
     }
   }
 
@@ -252,6 +258,11 @@ export default function EditorWorkspace({
   }
 
   async function runDriveSync(folderUrl = "") {
+    const targetFolder = String(folderUrl || "").trim();
+    if (!targetFolder && !gallery.drive_folder_id && !gallery.drive_folder_url) {
+      onToast("Please paste a Google Drive folder link or ID first.", true);
+      return;
+    }
     onToast("Syncing with Google Drive…");
     try {
       const res = await apiRequest(
@@ -272,6 +283,7 @@ export default function EditorWorkspace({
 
   async function handleSaveDesign(e) {
     e.preventDefault();
+    setSavingDesign(true);
     try {
       const data = await apiRequest(
         `/api/galleries/${encodeURIComponent(gallery.id)}`,
@@ -282,11 +294,14 @@ export default function EditorWorkspace({
       onToast("Design saved!");
     } catch (err) {
       onToast(err.message, true);
+    } finally {
+      setSavingDesign(false);
     }
   }
 
   async function handleSavePrivacy(e) {
     e.preventDefault();
+    setSavingPrivacy(true);
     try {
       const data = await apiRequest(
         `/api/galleries/${encodeURIComponent(gallery.id)}`,
@@ -308,6 +323,8 @@ export default function EditorWorkspace({
       onToast("Privacy settings saved!");
     } catch (err) {
       onToast(err.message, true);
+    } finally {
+      setSavingPrivacy(false);
     }
   }
 
@@ -718,9 +735,12 @@ export default function EditorWorkspace({
                             type="button"
                             className="btn btn-sm"
                             style={{ flex: 1 }}
+                            disabled={settingCoverId === it.id}
                             onClick={() => handleSetCover(it.id)}
                           >
-                            {gallery.cover_item_id === it.id
+                            {settingCoverId === it.id
+                              ? "Saving…"
+                              : gallery.cover_item_id === it.id
                               ? "Cover"
                               : "Set Cover"}
                           </button>

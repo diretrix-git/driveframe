@@ -468,6 +468,7 @@ export default function GalleryViewer({ slug }) {
               <a
                 className="btn btn-pill"
                 href={`/api/public/galleries/${encodeURIComponent(slug)}/download-zip`}
+                onClick={() => showToast("Preparing ZIP download…")}
               >
                 ↓ Download All (ZIP)
               </a>
@@ -740,6 +741,7 @@ export default function GalleryViewer({ slug }) {
             <a
               className="btn btn-pill btn-sm"
               href={`/api/public/galleries/${encodeURIComponent(slug)}/download-zip?ids=${encodeURIComponent(favItems.map((f) => f.id).join(","))}`}
+              onClick={() => showToast("Preparing Favorites ZIP…")}
             >
               ↓ Favorites ZIP
             </a>
