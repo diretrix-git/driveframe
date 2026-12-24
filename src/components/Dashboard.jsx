@@ -76,8 +76,8 @@ export default function Dashboard({
         <div>
           <h1>Your Galleries</h1>
           <p>
-            Zero-copy Google Drive sync, Sharp on-the-fly WebP/AVIF CDN, live
-            split-pane preview, and PostgreSQL analytics.
+            Zero-copy Google Drive sync, fast gallery delivery, live
+            split-pane preview, and client analytics.
           </p>
         </div>
       </div>
@@ -163,7 +163,7 @@ export default function Dashboard({
             <article key={g.id} className="gal-card">
               <div className="gal-cover">
                 <img
-                  src={g.cover_url || "/static/examples/picspot-demo.webp"}
+                  src={g.cover_url || "/static/examples/driveframe-demo.webp"}
                   alt={g.title}
                   loading="lazy"
                 />

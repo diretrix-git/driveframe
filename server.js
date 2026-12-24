@@ -60,7 +60,10 @@ function resolveStaticFile(pathname) {
     cleanPath === "/gallery" ||
     cleanPath.startsWith("/gallery/") ||
     cleanPath === "/privacy" ||
-    cleanPath === "/terms"
+    cleanPath === "/terms" ||
+    cleanPath === "/pricing" ||
+    cleanPath === "/domains" ||
+    cleanPath === "/support"
   ) {
     if (!path.extname(cleanPath) && fs.existsSync(distIndex)) {
       return distIndex;

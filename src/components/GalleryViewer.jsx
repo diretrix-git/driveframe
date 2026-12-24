@@ -26,9 +26,11 @@ export default function GalleryViewer({ slug }) {
   const [gallery, setGallery] = useState(null);
   const [items, setItems] = useState([]);
   const [filterMode, setFilterMode] = useState("all");
+  const [mobileCols, setMobileCols] = useState(2);
   const [lightboxIdx, setLightboxIdx] = useState(-1);
   const [lbImgReady, setLbImgReady] = useState(true);
   const [showSelModal, setShowSelModal] = useState(false);
+  const [copyModal, setCopyModal] = useState(null);
 
   const [selName, setSelName] = useState("");
   const [selEmail, setSelEmail] = useState("");
@@ -284,8 +286,8 @@ export default function GalleryViewer({ slug }) {
               {expiredData.brand_name || "the photographer"} if you still need
               access.
             </p>
-            <a className="btn btn-pill" href="/editor">
-              Open Studio Editor
+            <a className="btn btn-pill" href="/">
+              Browse Public Galleries
             </a>
           </div>
         </div>
@@ -357,8 +359,8 @@ export default function GalleryViewer({ slug }) {
           <div className="state-card">
             <h1>Gallery Not Found</h1>
             <p>{errorMsg || "We couldn't find this gallery."}</p>
-            <a className="btn btn-primary btn-pill" href="/editor">
-              Open Studio Editor
+            <a className="btn btn-primary btn-pill" href="/">
+              Browse Public Galleries
             </a>
           </div>
         </div>
@@ -412,17 +414,12 @@ export default function GalleryViewer({ slug }) {
                   await navigator.clipboard.writeText(shareUrl);
                   showToast("Gallery link copied!");
                 } catch {
-                  prompt("Copy gallery link:", shareUrl);
+                  setCopyModal({ title: "Share Gallery Link", text: shareUrl });
                 }
               }}
             >
               Share
             </button>
-            {!isPreviewMode && (
-              <a className="btn btn-primary btn-pill" href="/editor">
-                Editor
-              </a>
-            )}
           </div>
         </div>
       </header>
@@ -457,7 +454,25 @@ export default function GalleryViewer({ slug }) {
         ) : (
           <div />
         )}
-        <div className="gal-stats">
+        <div className="gal-stats" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <div className="mobile-col-toggle" role="group" aria-label="Mobile columns">
+            <button
+              type="button"
+              className={`filter-pill ${mobileCols === 1 ? "active" : ""}`}
+              onClick={() => setMobileCols(1)}
+              aria-label="1 column on mobile"
+            >
+              1 col
+            </button>
+            <button
+              type="button"
+              className={`filter-pill ${mobileCols === 2 ? "active" : ""}`}
+              onClick={() => setMobileCols(2)}
+              aria-label="2 columns on mobile"
+            >
+              2 cols
+            </button>
+          </div>
           <span>
             {items.length} {items.length === 1 ? "item" : "items"}
           </span>
@@ -472,7 +487,7 @@ export default function GalleryViewer({ slug }) {
         </div>
       </div>
 
-      <main className="gal-container">
+      <main className="gal-container" data-mobile-cols={mobileCols}>
         {visibleItems.length === 0 ? (
           <div
             className="state-card"
@@ -495,8 +510,8 @@ export default function GalleryViewer({ slug }) {
                 Show All Photos
               </button>
             ) : (
-              <a className="btn btn-primary btn-pill" href="/editor">
-                Add Media in Editor
+              <a className="btn btn-primary btn-pill" href="/">
+                Browse Public Galleries
               </a>
             )}
           </div>
@@ -515,7 +530,16 @@ export default function GalleryViewer({ slug }) {
                 <article
                   key={item.id}
                   className={`media-card ${item.liked ? "has-like" : ""}`}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`Open ${item.title || item.filename}`}
                   onClick={() => setLightboxIdx(masterIdx)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setLightboxIdx(masterIdx);
+                    }
+                  }}
                 >
                   <div className="media-thumb">
                     {isVideo && <span className="video-badge">HD VIDEO</span>}
@@ -578,6 +602,7 @@ export default function GalleryViewer({ slug }) {
                             className="icon-btn"
                             href={`/api/public/galleries/${encodeURIComponent(slug)}/items/${encodeURIComponent(item.id)}/download`}
                             title="Download Original"
+                            aria-label={`Download original ${item.title || item.filename}`}
                             onClick={(e) => e.stopPropagation()}
                           >
                             ↓
@@ -620,7 +645,7 @@ export default function GalleryViewer({ slug }) {
                 await navigator.clipboard.writeText(names);
                 showToast(`Copied ${favItems.length} filename(s)!`);
               } catch {
-                prompt("Selected filenames:", names);
+                setCopyModal({ title: "Selected Filenames", text: names });
               }
             }}
           >
@@ -643,6 +668,56 @@ export default function GalleryViewer({ slug }) {
           <a href="/">Create your own Google Drive gallery</a> ·{" "}
           <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
         </footer>
+      )}
+
+      {copyModal && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={copyModal.title}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCopyModal(null);
+          }}
+        >
+          <div className="modal-card">
+            <div className="modal-head">
+              <h2>{copyModal.title}</h2>
+              <button
+                type="button"
+                className="modal-close"
+                aria-label="Close"
+                onClick={() => setCopyModal(null)}
+              >
+                &times;
+              </button>
+            </div>
+            <textarea
+              className="input textarea"
+              readOnly
+              value={copyModal.text}
+              onFocus={(e) => e.target.select()}
+              style={{ marginBottom: 12 }}
+            />
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn btn-primary btn-pill"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(copyModal.text);
+                    showToast("Copied to clipboard!");
+                    setCopyModal(null);
+                  } catch {
+                    showToast("Select and copy the text above.");
+                  }
+                }}
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {showSelModal && (

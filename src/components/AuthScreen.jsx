@@ -283,22 +283,26 @@ export default function AuthScreen({
           </button>
         </form>
 
-        <div className="demo-hint">
-          <span>
-            Demo: <strong>demo@driveframe.local</strong> / <strong>demo1234</strong>
-          </span>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => {
-              setMode("login");
-              setEmail("demo@driveframe.local");
-              setPassword("demo1234");
-            }}
-          >
-            Use Demo
-          </button>
-        </div>
+        {typeof window !== "undefined" &&
+          (window.location.hostname === "localhost" ||
+            window.location.hostname === "127.0.0.1") && (
+            <div className="demo-hint">
+              <span>
+                Demo: <strong>demo@driveframe.local</strong> / <strong>demo1234</strong>
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  setMode("login");
+                  setEmail("demo@driveframe.local");
+                  setPassword("demo1234");
+                }}
+              >
+                Use Demo
+              </button>
+            </div>
+          )}
         <div
           style={{
             marginTop: 14,

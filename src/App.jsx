@@ -106,6 +106,12 @@ export default function App() {
     content = <LegalPage type="privacy" />;
   } else if (pathname === "/terms") {
     content = <LegalPage type="terms" />;
+  } else if (pathname === "/pricing") {
+    content = <LegalPage type="pricing" />;
+  } else if (pathname === "/domains") {
+    content = <LegalPage type="domains" />;
+  } else if (pathname === "/support") {
+    content = <LegalPage type="support" />;
   } else if (pathname === "/gallery" || pathname.startsWith("/gallery/")) {
     content = (
       <GalleryViewer

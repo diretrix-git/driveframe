@@ -14,7 +14,7 @@ export default function BrandWordmark({ size = 22 }) {
       }}
     >
       <span>Drive</span>
-      <span style={{ color: "#2563eb", fontWeight: 600 }}>Frame</span>
+      <span style={{ color: "#b45309", fontWeight: 600 }}>Frame</span>
     </span>
   );
 }

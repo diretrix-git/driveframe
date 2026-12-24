@@ -1,12 +1,78 @@
 import { useEffect, useRef, useState } from "react";
 import BrandWordmark from "./BrandWordmark";
 
+const STEPS = [
+  {
+    num: "01",
+    title: "Paste your Google Drive link",
+    desc: "Connect any Google Drive folder with photos or HD/4K videos—no re-uploading or duplicate cloud storage needed.",
+  },
+  {
+    num: "02",
+    title: "Customize layout & privacy",
+    desc: "Pick Masonry, Uniform Grid, or Justified rows, choose Light or Dark theme, and set Public, Private, or Password protection.",
+  },
+  {
+    num: "03",
+    title: "Deliver to your client",
+    desc: "Share one clean link. Clients browse fast WebP previews, favorite their picks, and download full-resolution ZIPs.",
+  },
+];
+
+const FEATURES = [
+  {
+    title: "Zero-Copy Drive Sync",
+    desc: "Keep your originals safely in Google Drive. Sync new edits or remove selects with a single click.",
+  },
+  {
+    title: "Crisp, Fast Previews",
+    desc: "Every photo is automatically resized and served in lightweight WebP so large shoots load smoothly on mobile.",
+  },
+  {
+    title: "Client Favorites & Picks",
+    desc: "Clients heart their favorite shots and submit album or retouching notes directly to your studio.",
+  },
+  {
+    title: "One-Click Bulk ZIP",
+    desc: "Let clients download the entire gallery or just their favorited picks as a clean ZIP archive.",
+  },
+  {
+    title: "Private & Password Links",
+    desc: "Keep client shoots private, unlisted, password-protected, or set an automatic expiration date.",
+  },
+  {
+    title: "Your Studio Brand",
+    desc: "Add your studio name, website link, and custom domain—with zero watermarks or DriveFrame branding.",
+  },
+];
+
+const FAQS = [
+  {
+    q: "Do my clients need a Google account or DriveFrame login?",
+    a: "No. Public, unlisted, and password-protected galleries open directly in any browser without signing in.",
+  },
+  {
+    q: "Where are my original photos and videos stored?",
+    a: "Your originals stay in your Google Drive. DriveFrame only caches optimized preview images so your galleries load fast.",
+  },
+  {
+    q: "Can clients pick favorites for an album or retouching?",
+    a: "Yes. Clients can tap the heart icon on any photo, filter by My Favorites, and send their selection with notes directly to you.",
+  },
+  {
+    q: "How much does DriveFrame cost?",
+    a: "All studio features are completely free—no per-gigabyte fees, no watermarks, and no commissions.",
+  },
+];
+
 export default function PublicHome() {
   const [galleries, setGalleries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [splitPct, setSplitPct] = useState(50);
   const [dragging, setDragging] = useState(false);
+  const [driveInput, setDriveInput] = useState("");
+  const [openFaq, setOpenFaq] = useState(0);
   const sliderRef = useRef(null);
 
   async function loadPublic() {
@@ -37,6 +103,20 @@ export default function PublicHome() {
     setSplitPct(Math.max(0, Math.min(100, Math.round(pct * 10) / 10)));
   }
 
+  function handlePasteDriveSubmit(e) {
+    e.preventDefault();
+    const val = driveInput.trim();
+    if (!val) {
+      window.location.href = "/editor";
+      return;
+    }
+    const match =
+      val.match(/\/folders\/([a-zA-Z0-9_-]+)/) ||
+      val.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    const id = match ? match[1] : val;
+    window.location.href = `/editor?drive=${encodeURIComponent(id)}`;
+  }
+
   const heroImages = [
     "/static/examples/colorful-interior.webp",
     "/static/examples/modern-wooden-house.webp",
@@ -47,7 +127,7 @@ export default function PublicHome() {
   ];
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f8fafc", color: "#0f172a" }}>
+    <div style={{ minHeight: "100vh", background: "#faf8f5", color: "#1c1917" }}>
       {/* Sticky Floating Pill Navbar */}
       <div className="home-nav-wrap">
         <header className="home-nav">
@@ -57,60 +137,27 @@ export default function PublicHome() {
               display: "inline-flex",
               alignItems: "center",
               textDecoration: "none",
-              color: "#0f172a",
+              color: "#1c1917",
             }}
           >
             <BrandWordmark size={24} />
           </a>
 
           <nav className="home-nav-links">
-            <a
-              href="#examples"
-              style={{
-                color: "#334155",
-                textDecoration: "none",
-                fontSize: 15,
-                fontWeight: 500,
-              }}
-            >
+            <a href="#features" className="home-nav-link">
+              Features
+            </a>
+            <a href="#examples" className="home-nav-link">
               Examples
             </a>
-            <a
-              href="/editor?mode=login"
-              style={{
-                color: "#334155",
-                textDecoration: "none",
-                fontSize: 15,
-                fontWeight: 500,
-              }}
-            >
+            <a href="#faq" className="home-nav-link">
+              FAQ
+            </a>
+            <a href="/editor?mode=login" className="home-nav-link">
               Sign In
             </a>
-            <a
-              href="/editor?mode=register"
-              style={{
-                color: "#334155",
-                textDecoration: "none",
-                fontSize: 15,
-                fontWeight: 500,
-              }}
-            >
-              Sign Up
-            </a>
-            <a
-              href="/editor"
-              style={{
-                background: "#0f172a",
-                color: "#ffffff",
-                textDecoration: "none",
-                fontSize: 15,
-                fontWeight: 600,
-                padding: "12px 22px",
-                borderRadius: 12,
-                whiteSpace: "nowrap",
-              }}
-            >
-              Try the Editor!
+            <a href="/editor" className="home-nav-cta">
+              Try the Editor →
             </a>
           </nav>
         </header>
@@ -123,67 +170,63 @@ export default function PublicHome() {
             style={{
               fontSize: 12,
               fontWeight: 700,
-              letterSpacing: "0.08em",
-              color: "#475569",
+              letterSpacing: "0.09em",
+              color: "#b45309",
               textTransform: "uppercase",
               marginBottom: 14,
             }}
           >
-            CLOUD STORAGE GALLERY
+            CLIENT GALLERY DELIVERY
           </div>
           <h1
             style={{
-              fontSize: "clamp(32px, 4.6vw, 52px)",
-              lineHeight: 1.08,
+              fontSize: "clamp(36px, 4.8vw, 56px)",
+              lineHeight: 1.06,
               fontWeight: 800,
               letterSpacing: "-0.03em",
               margin: "0 0 18px",
-              color: "#0f172a",
+              color: "#1c1917",
             }}
           >
-            Google Drive photo galleries for client delivery
+            Turn Google Drive folders into client-ready photo galleries
           </h1>
           <p
             style={{
               fontSize: 17,
               lineHeight: 1.6,
-              color: "#475569",
-              margin: "0 0 28px",
-              maxWidth: 480,
+              color: "#57534e",
+              margin: "0 0 26px",
+              maxWidth: 500,
             }}
           >
-            Turn a Google Drive folder into a professional, branded photo &amp;
-            video gallery your clients can view, like, and download.
+            Deliver weddings, portraits, and studio shoots with fast previews,
+            client favorites, and one-click ZIP downloads—without leaving Google
+            Drive.
           </p>
 
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <a
-              href="/editor"
-              style={{
-                background: "#0f172a",
-                color: "#ffffff",
-                textDecoration: "none",
-                fontSize: 15,
-                fontWeight: 600,
-                padding: "13px 24px",
-                borderRadius: 10,
-              }}
-            >
-              Try the Editor!
+          <form
+            onSubmit={handlePasteDriveSubmit}
+            className="home-drive-form"
+          >
+            <input
+              type="text"
+              className="input"
+              aria-label="Paste a Google Drive folder link"
+              placeholder="Paste a Google Drive folder link…"
+              value={driveInput}
+              onChange={(e) => setDriveInput(e.target.value)}
+            />
+            <button type="submit" className="home-btn-warm">
+              Create Gallery →
+            </button>
+          </form>
+
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 14 }}>
+            <a href="/editor" className="home-btn-dark">
+              Try the Editor
             </a>
-            <a
-              href="#examples"
-              style={{
-                background: "#cbd5e1",
-                color: "#0f172a",
-                textDecoration: "none",
-                fontSize: 15,
-                fontWeight: 600,
-                padding: "13px 24px",
-                borderRadius: 10,
-              }}
-            >
-              See examples
+            <a href="#examples" className="home-btn-soft">
+              See Live Galleries
             </a>
           </div>
         </div>
@@ -215,11 +258,11 @@ export default function PublicHome() {
             }}
             style={{
               position: "relative",
-              borderRadius: 16,
+              borderRadius: 18,
               overflow: "hidden",
-              border: "1px solid #e2e8f0",
+              border: "1px solid #e7e5e4",
               background: "#ffffff",
-              boxShadow: "0 20px 50px rgba(15, 23, 42, 0.1)",
+              boxShadow: "0 22px 54px rgba(28, 25, 23, 0.1)",
               aspectRatio: "16 / 10",
               userSelect: "none",
               touchAction: "none",
@@ -276,7 +319,7 @@ export default function PublicHome() {
                   gap: 8,
                   fontSize: 13,
                   fontWeight: 600,
-                  color: "#334155",
+                  color: "#44403c",
                 }}
               >
                 <span
@@ -302,7 +345,7 @@ export default function PublicHome() {
                   <div
                     key={i}
                     style={{
-                      background: "#f1f5f9",
+                      background: "#f5f5f4",
                       borderRadius: 8,
                       padding: 6,
                       display: "flex",
@@ -313,7 +356,7 @@ export default function PublicHome() {
                     <div
                       style={{
                         fontSize: 10,
-                        color: "#475569",
+                        color: "#57534e",
                         whiteSpace: "nowrap",
                         overflow: "hidden",
                         textOverflow: "ellipsis",
@@ -346,7 +389,7 @@ export default function PublicHome() {
                 bottom: 0,
                 left: `${splitPct}%`,
                 width: 2,
-                background: "#0f172a",
+                background: "#1c1917",
                 transform: "translateX(-50%)",
                 pointerEvents: "none",
               }}
@@ -357,17 +400,17 @@ export default function PublicHome() {
                   top: "50%",
                   left: "50%",
                   transform: "translate(-50%, -50%)",
-                  width: 34,
-                  height: 34,
+                  width: 36,
+                  height: 36,
                   borderRadius: "50%",
-                  background: "#0f172a",
+                  background: "#1c1917",
                   color: "#fff",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: 700,
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
+                  boxShadow: "0 4px 14px rgba(0,0,0,0.25)",
                 }}
               >
                 ‹›
@@ -379,38 +422,68 @@ export default function PublicHome() {
               display: "flex",
               justifyContent: "space-around",
               fontSize: 13,
-              color: "#64748b",
+              color: "#78716c",
               marginTop: 10,
             }}
           >
-            <span>Google Drive</span>
+            <span>Plain Google Drive</span>
             <span>Google Drive + DriveFrame</span>
           </div>
         </div>
       </section>
 
+      {/* 3 Steps */}
+      <section className="home-section">
+        <div className="home-section-head">
+          <h2>From Drive folder to delivered gallery in 3 steps</h2>
+          <p>No duplicate uploads, no complicated setup.</p>
+        </div>
+        <div className="home-grid-3">
+          {STEPS.map((s) => (
+            <div key={s.num} className="home-card">
+              <div className="home-step-num">{s.num}</div>
+              <h3>{s.title}</h3>
+              <p>{s.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Feature Grid */}
+      <section id="features" className="home-section">
+        <div className="home-section-head">
+          <h2>Built for photographers &amp; creative studios</h2>
+          <p>Everything your clients expect when opening a delivered shoot.</p>
+        </div>
+        <div className="home-grid-3">
+          {FEATURES.map((f) => (
+            <div key={f.title} className="home-card">
+              <h3>{f.title}</h3>
+              <p>{f.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Public Galleries Section */}
-      <main
-        id="examples"
-        style={{ maxWidth: 1200, margin: "0 auto", padding: "24px 20px 64px" }}
-      >
+      <main id="examples" className="home-section">
         <div
           style={{
             display: "flex",
             alignItems: "baseline",
             justifyContent: "space-between",
-            marginBottom: 20,
+            marginBottom: 22,
             gap: 12,
             flexWrap: "wrap",
           }}
         >
           <div>
-            <h2 style={{ margin: "0 0 4px", fontSize: 24 }}>Public Galleries</h2>
-            <p style={{ margin: 0, color: "#64748b", fontSize: 14 }}>
+            <h2 style={{ margin: "0 0 4px", fontSize: 28 }}>Live Galleries</h2>
+            <p style={{ margin: 0, color: "#57534e", fontSize: 15 }}>
               Open any gallery directly — no sign-in required.
             </p>
           </div>
-          <a className="btn btn-primary btn-sm" href="/editor">
+          <a className="home-btn-dark" href="/editor" style={{ padding: "10px 18px", fontSize: 14 }}>
             + Add Gallery
           </a>
         </div>
@@ -418,7 +491,7 @@ export default function PublicHome() {
         {loading ? (
           <div className="card" style={{ textAlign: "center", padding: 48 }}>
             <div className="spinner" style={{ margin: "0 auto 12px" }} />
-            <p style={{ margin: 0, color: "var(--muted)" }}>
+            <p style={{ margin: 0, color: "#78716c" }}>
               Loading public galleries…
             </p>
           </div>
@@ -427,7 +500,7 @@ export default function PublicHome() {
             <p style={{ color: "#dc2626", marginBottom: 14 }}>{error}</p>
             <button
               type="button"
-              className="btn btn-primary btn-sm"
+              className="home-btn-warm"
               onClick={loadPublic}
             >
               Retry
@@ -436,11 +509,11 @@ export default function PublicHome() {
         ) : galleries.length === 0 ? (
           <div className="card" style={{ textAlign: "center", padding: 48 }}>
             <h3 style={{ margin: "0 0 8px" }}>No public galleries yet</h3>
-            <p style={{ color: "var(--muted)", margin: "0 0 16px" }}>
+            <p style={{ color: "#78716c", margin: "0 0 16px" }}>
               Open the Studio Editor to create a gallery or sync a Google Drive
               folder.
             </p>
-            <a className="btn btn-primary btn-sm" href="/editor">
+            <a className="home-btn-warm" href="/editor">
               Open Studio Editor
             </a>
           </div>
@@ -454,7 +527,7 @@ export default function PublicHome() {
                   style={{ display: "block" }}
                 >
                   <img
-                    src={g.cover_url || "/static/examples/a-j-wedding.webp"}
+                    src={g.cover_url || "/static/examples/driveframe-demo.webp"}
                     alt={g.title}
                     loading="lazy"
                   />
@@ -462,12 +535,9 @@ export default function PublicHome() {
                 <div className="gal-body">
                   <h3 style={{ margin: "0 0 6px" }}>{g.title}</h3>
                   <div className="gal-meta">
-                    {g.items_count} items · {g.views_count} views ·{" "}
-                    {g.likes_count} likes
+                    {g.items_count} {g.items_count === 1 ? "item" : "items"}
+                    {g.brand_name ? ` · By ${g.brand_name}` : ""}
                   </div>
-                  {g.brand_name && (
-                    <div className="gal-meta">By {g.brand_name}</div>
-                  )}
                   <div className="gal-actions" style={{ marginTop: 12 }}>
                     <a
                       className="btn btn-primary btn-sm"
@@ -483,13 +553,73 @@ export default function PublicHome() {
         )}
       </main>
 
+      {/* FAQ Section */}
+      <section id="faq" className="home-section">
+        <div className="home-section-head">
+          <h2>Frequently asked questions</h2>
+        </div>
+        <div style={{ display: "grid", gap: 12, maxWidth: 780 }}>
+          {FAQS.map((item, idx) => {
+            const isOpen = openFaq === idx;
+            return (
+              <div key={item.q} className="home-card" style={{ padding: "18px 22px" }}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                  style={{
+                    width: "100%",
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    textAlign: "left",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 12,
+                    fontSize: 16,
+                    fontWeight: 700,
+                    color: "#1c1917",
+                    cursor: "pointer",
+                  }}
+                >
+                  <span>{item.q}</span>
+                  <span style={{ color: "#b45309", fontSize: 18 }}>
+                    {isOpen ? "−" : "+"}
+                  </span>
+                </button>
+                {isOpen && (
+                  <p style={{ margin: "10px 0 0", color: "#57534e", fontSize: 15 }}>
+                    {item.a}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Trust Footer */}
       <footer
         className="gal-footer"
-        style={{ padding: "24px 20px", textAlign: "center" }}
+        style={{
+          padding: "32px 20px 44px",
+          textAlign: "center",
+          borderTop: "1px solid #e7e5e4",
+          color: "#57534e",
+        }}
       >
-        <strong>DriveFrame</strong> · <a href="/editor">Studio Editor</a> ·{" "}
-        <a href="/privacy">Privacy Policy</a> ·{" "}
-        <a href="/terms">Terms of Service</a>
+        <div style={{ marginBottom: 8 }}>
+          <strong>DriveFrame</strong> — Client Photo &amp; Video Gallery Delivery
+        </div>
+        <div style={{ display: "flex", justifyContent: "center", gap: 18, flexWrap: "wrap", fontSize: 13 }}>
+          <a href="/editor">Studio Editor</a>
+          <a href="/pricing">Free Plan</a>
+          <a href="/domains">Custom Domain</a>
+          <a href="/support">Support</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Service</a>
+        </div>
       </footer>
     </div>
   );
