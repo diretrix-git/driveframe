@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import BrandWordmark from "./BrandWordmark";
 
 export default function PublicHome() {
   const [galleries, setGalleries] = useState([]);
@@ -33,7 +34,7 @@ export default function PublicHome() {
     const rect = el.getBoundingClientRect();
     if (!rect.width) return;
     const pct = ((clientX - rect.left) / rect.width) * 100;
-    setSplitPct(Math.max(8, Math.min(92, Math.round(pct * 10) / 10)));
+    setSplitPct(Math.max(0, Math.min(100, Math.round(pct * 10) / 10)));
   }
 
   const heroImages = [
@@ -48,61 +49,27 @@ export default function PublicHome() {
   return (
     <div style={{ minHeight: "100vh", background: "#f8fafc", color: "#0f172a" }}>
       {/* Sticky Floating Pill Navbar */}
-      <div
-        style={{
-          position: "sticky",
-          top: 16,
-          zIndex: 40,
-          padding: "16px 20px 0",
-        }}
-      >
-        <header
-          style={{
-            maxWidth: 1120,
-            margin: "0 auto",
-            background: "rgba(255, 255, 255, 0.92)",
-            backdropFilter: "blur(10px)",
-            WebkitBackdropFilter: "blur(10px)",
-            border: "1px solid #e2e8f0",
-            borderRadius: 18,
-            padding: "12px 20px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-            boxShadow: "0 8px 28px rgba(15, 23, 42, 0.06)",
-            flexWrap: "wrap",
-          }}
-        >
+      <div className="home-nav-wrap">
+        <header className="home-nav">
           <a
             href="/"
             style={{
               display: "inline-flex",
               alignItems: "center",
               textDecoration: "none",
+              color: "#0f172a",
             }}
           >
-            <img
-              src="/static/logo_text.svg?v=4"
-              alt="DriveFrame"
-              style={{ height: 26, display: "block" }}
-            />
+            <BrandWordmark size={24} />
           </a>
 
-          <nav
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 20,
-              flexWrap: "wrap",
-            }}
-          >
+          <nav className="home-nav-links">
             <a
               href="#examples"
               style={{
                 color: "#334155",
                 textDecoration: "none",
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: 500,
               }}
             >
@@ -113,7 +80,7 @@ export default function PublicHome() {
               style={{
                 color: "#334155",
                 textDecoration: "none",
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: 500,
               }}
             >
@@ -124,7 +91,7 @@ export default function PublicHome() {
               style={{
                 color: "#334155",
                 textDecoration: "none",
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: 500,
               }}
             >
@@ -136,10 +103,10 @@ export default function PublicHome() {
                 background: "#0f172a",
                 color: "#ffffff",
                 textDecoration: "none",
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: 600,
-                padding: "10px 18px",
-                borderRadius: 10,
+                padding: "12px 22px",
+                borderRadius: 12,
                 whiteSpace: "nowrap",
               }}
             >
@@ -150,17 +117,7 @@ export default function PublicHome() {
       </div>
 
       {/* Hero Section */}
-      <section
-        style={{
-          maxWidth: 1120,
-          margin: "0 auto",
-          padding: "56px 20px 44px",
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-          gap: 44,
-          alignItems: "center",
-        }}
-      >
+      <section className="home-hero">
         <div>
           <div
             style={{
@@ -176,7 +133,7 @@ export default function PublicHome() {
           </div>
           <h1
             style={{
-              fontSize: "clamp(34px, 4.6vw, 52px)",
+              fontSize: "clamp(32px, 4.6vw, 52px)",
               lineHeight: 1.08,
               fontWeight: 800,
               letterSpacing: "-0.03em",
@@ -231,14 +188,14 @@ export default function PublicHome() {
           </div>
         </div>
 
-        {/* Interactive Before / After Comparison Slider */}
+        {/* Interactive Before / After Comparison Slider (0% - 100%) */}
         <div>
           <div
             ref={sliderRef}
             role="slider"
             aria-label="Compare Google Drive vs DriveFrame"
-            aria-valuemin={8}
-            aria-valuemax={92}
+            aria-valuemin={0}
+            aria-valuemax={100}
             aria-valuenow={Math.round(splitPct)}
             tabIndex={0}
             onPointerDown={(e) => {
@@ -253,8 +210,8 @@ export default function PublicHome() {
             onPointerUp={() => setDragging(false)}
             onPointerCancel={() => setDragging(false)}
             onKeyDown={(e) => {
-              if (e.key === "ArrowLeft") setSplitPct((p) => Math.max(8, p - 5));
-              if (e.key === "ArrowRight") setSplitPct((p) => Math.min(92, p + 5));
+              if (e.key === "ArrowLeft") setSplitPct((p) => Math.max(0, p - 5));
+              if (e.key === "ArrowRight") setSplitPct((p) => Math.min(100, p + 5));
             }}
             style={{
               position: "relative",
@@ -435,7 +392,7 @@ export default function PublicHome() {
       {/* Public Galleries Section */}
       <main
         id="examples"
-        style={{ maxWidth: 1120, margin: "0 auto", padding: "24px 20px 64px" }}
+        style={{ maxWidth: 1200, margin: "0 auto", padding: "24px 20px 64px" }}
       >
         <div
           style={{

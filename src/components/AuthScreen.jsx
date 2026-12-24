@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { apiRequest } from "../api/client";
+import BrandWordmark from "./BrandWordmark";
 
 export default function AuthScreen({
   initialMode = "login",
@@ -81,7 +82,7 @@ export default function AuthScreen({
         <div className="auth-card">
           <div className="auth-brand">
             <a href="/" className="logo-link">
-              <img src="/static/logo_text.svg?v=4" alt="DriveFrame" />
+              <BrandWordmark size={24} />
             </a>
           </div>
           <h1>{isReset ? "Choose a new password" : "Reset your password"}</h1>
@@ -168,7 +169,7 @@ export default function AuthScreen({
       <div className="auth-card">
         <div className="auth-brand">
           <a href="/" className="logo-link">
-            <img src="/static/logo_text.svg?v=4" alt="DriveFrame" />
+            <BrandWordmark size={24} />
           </a>
         </div>
         <h1>{isLogin ? "Welcome back" : "Create your studio"}</h1>

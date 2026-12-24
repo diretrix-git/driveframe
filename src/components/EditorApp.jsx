@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { apiRequest, setCsrfToken } from "../api/client";
 import AuthScreen from "./AuthScreen";
+import BrandWordmark from "./BrandWordmark";
 import Dashboard from "./Dashboard";
 import EditorWorkspace from "./EditorWorkspace";
 import AccountIntegrations from "./AccountIntegrations";
@@ -128,7 +129,7 @@ export default function EditorApp() {
         <div className="topbar-inner">
           <div className="top-left">
             <a href="/" className="logo-link">
-              <img src="/static/logo_text.svg?v=4" alt="DriveFrame" />
+              <BrandWordmark size={20} />
             </a>
             <button
               type="button"
