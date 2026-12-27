@@ -270,13 +270,19 @@ export default function GalleryViewer({ slug }) {
     }
   }
 
+  function csvCell(val) {
+    const raw = String(val ?? "");
+    const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+
   function exportCsv(favs) {
     const rows = [
       ["Filename", "Title", "Type"],
       ...favs.map((f) => [f.filename, f.title || "", f.type]),
     ];
     const csv = rows
-      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
+      .map((r) => r.map(csvCell).join(","))
       .join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
@@ -451,18 +457,21 @@ export default function GalleryViewer({ slug }) {
             {!gallery.hide_branding && gallery.brand_name && (
               <span className="brand-divider" />
             )}
-            {gallery.brand_name && (
-              <a
-                className="creator-link"
-                href={
-                  gallery.brand_url === "/examples"
-                    ? "/#examples"
-                    : gallery.brand_url || "/#examples"
-                }
-              >
-                {gallery.brand_name}
-              </a>
-            )}
+            {gallery.brand_name && (() => {
+              const rawBrand = String(gallery.brand_url || "").trim();
+              const safeBrand =
+                rawBrand === "/examples"
+                  ? "/#examples"
+                  : (rawBrand.startsWith("/") && !rawBrand.startsWith("//") && !rawBrand.startsWith("/\\")) ||
+                      /^https?:\/\//i.test(rawBrand)
+                    ? rawBrand
+                    : "/#examples";
+              return (
+                <a className="creator-link" href={safeBrand}>
+                  {gallery.brand_name}
+                </a>
+              );
+            })()}
           </div>
           <div className="header-actions">
             {canBulkZip && (

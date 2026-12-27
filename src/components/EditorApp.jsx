@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { apiRequest, setCsrfToken } from "../api/client";
+import { apiRequest, getCsrfToken, setCsrfToken } from "../api/client";
 import { clearCachedAuth, getCachedAuth, setCachedAuth } from "../utils/authCache";
 import AuthScreen from "./AuthScreen";
 import BrandWordmark from "./BrandWordmark";
@@ -145,6 +145,7 @@ export default function EditorApp() {
             setResetToken("");
             setUser(nextUser);
             setCsrfToken(token);
+            setCachedAuth(nextUser, token || "", googleOAuth);
             await refreshGalleries();
             setView("dashboard");
           }}
@@ -234,7 +235,7 @@ export default function EditorApp() {
             user={user}
             onUserChange={(nextUser) => {
               setUser(nextUser);
-              setCachedAuth(nextUser, cachedAuth?.csrf_token || "", googleOAuth);
+              setCachedAuth(nextUser, getCsrfToken(), googleOAuth);
             }}
             onToast={showToast}
           />

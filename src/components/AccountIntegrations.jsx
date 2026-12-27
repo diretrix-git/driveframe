@@ -63,13 +63,22 @@ export default function AccountIntegrations({ user, onUserChange, onToast }) {
         return;
       }
     }
+    const trimmedBrandUrl = brandUrl.trim();
+    if (
+      trimmedBrandUrl &&
+      !(trimmedBrandUrl.startsWith("/") && !trimmedBrandUrl.startsWith("//") && !trimmedBrandUrl.startsWith("/\\")) &&
+      !/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(trimmedBrandUrl)
+    ) {
+      onToast("Please enter a valid http(s) or relative brand website URL.", true);
+      return;
+    }
     setSavingProfile(true);
     try {
       const payload = {
         name: name.trim(),
         avatar_url: avatarUrl.trim(),
         brand_name: brandName.trim(),
-        brand_url: brandUrl.trim(),
+        brand_url: trimmedBrandUrl,
       };
       if (!user.google_id && email.trim() !== user.email) {
         payload.email = email.trim();

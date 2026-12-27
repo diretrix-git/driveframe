@@ -137,9 +137,14 @@ export default function PublicHome() {
   }
 
   async function handleSignOut() {
+    const token = getCachedAuth()?.csrf_token || "";
     clearCachedAuth();
     setAuthUser(null);
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: token ? { "X-CSRF-Token": token } : {},
+    }).catch(() => {});
   }
 
   useEffect(() => {

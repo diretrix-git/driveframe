@@ -4,6 +4,10 @@ export function setCsrfToken(token) {
   csrfToken = token || "";
 }
 
+export function getCsrfToken() {
+  return csrfToken;
+}
+
 export async function apiRequest(url, opts = {}) {
   const headers = {
     "Content-Type": "application/json",
