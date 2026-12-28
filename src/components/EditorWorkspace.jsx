@@ -298,6 +298,15 @@ export default function EditorWorkspace({
 
   async function handleSaveDesign(e) {
     e.preventDefault();
+    const rawBrandUrl = String(design.brand_url || "").trim();
+    if (
+      rawBrandUrl &&
+      !(rawBrandUrl.startsWith("/") && !rawBrandUrl.startsWith("//") && !rawBrandUrl.startsWith("/\\")) &&
+      !/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(rawBrandUrl)
+    ) {
+      onToast("Please enter a valid http(s) or relative brand website URL.", true);
+      return;
+    }
     setSavingDesign(true);
     try {
       const data = await apiRequest(
@@ -863,14 +872,6 @@ export default function EditorWorkspace({
                 </div>
                 <div className="field">
                   <label htmlFor="g-layout">Layout</label>
-                  <input
-                    className="input"
-                    type="text"
-                    placeholder="Optional title / filename"
-                    value={mediaTitle}
-                    onChange={(e) => setMediaTitle(e.target.value)}
-                    style={{ flex: "1 1 150px" }}
-                  />
                   <select
                     className="select"
                     id="g-layout"
@@ -886,14 +887,6 @@ export default function EditorWorkspace({
                 </div>
                 <div className="field">
                   <label htmlFor="g-theme">Theme</label>
-                  <input
-                    className="input"
-                    type="text"
-                    placeholder="Optional title / filename"
-                    value={mediaTitle}
-                    onChange={(e) => setMediaTitle(e.target.value)}
-                    style={{ flex: "1 1 150px" }}
-                  />
                   <select
                     className="select"
                     id="g-theme"
@@ -908,14 +901,6 @@ export default function EditorWorkspace({
                 </div>
                 <div className="field">
                   <label htmlFor="g-cols">Desktop Columns</label>
-                  <input
-                    className="input"
-                    type="text"
-                    placeholder="Optional title / filename"
-                    value={mediaTitle}
-                    onChange={(e) => setMediaTitle(e.target.value)}
-                    style={{ flex: "1 1 150px" }}
-                  />
                   <select
                     className="select"
                     id="g-cols"
@@ -1002,14 +987,6 @@ export default function EditorWorkspace({
               <div className="form-grid">
                 <div className="field">
                   <label htmlFor="p-privacy">Visibility</label>
-                  <input
-                    className="input"
-                    type="text"
-                    placeholder="Optional title / filename"
-                    value={mediaTitle}
-                    onChange={(e) => setMediaTitle(e.target.value)}
-                    style={{ flex: "1 1 150px" }}
-                  />
                   <select
                     className="select"
                     id="p-privacy"
@@ -1271,9 +1248,13 @@ export default function EditorWorkspace({
                           const csv = rows
                             .map((r) =>
                               r
-                                .map(
-                                  (c) => `"${String(c).replace(/"/g, '""')}"`
-                                )
+                                .map((c) => {
+                                  const raw = String(c ?? "");
+                                  const safe = /^[=+\-@\t\r]/.test(raw)
+                                    ? `'${raw}`
+                                    : raw;
+                                  return `"${safe.replace(/"/g, '""')}"`;
+                                })
                                 .join(",")
                             )
                             .join("\n");

@@ -3,8 +3,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const zlib = require("node:zlib");
 const { PORT, ROOT_DIR } = require("./lib/config");
-const { pool, initDb } = require("./lib/db");
-const { applySecurityHeaders } = require("./lib/security");
+const { pool, initDb, UPLOADS_DIR } = require("./lib/db");
+const { applySecurityHeaders, checkRateLimit } = require("./lib/security");
 const { getCurrentUser } = require("./lib/auth");
 const { handleCdnMedia, serveLocalFileWithRange } = require("./lib/cdn");
 const { handleApi } = require("./lib/api");
@@ -42,6 +42,16 @@ const COMPRESSIBLE_EXTS = new Set([
   ".txt",
 ]);
 
+function resolveAvatarFile(pathname) {
+  const m = pathname.match(/^\/uploads\/avatars\/([a-zA-Z0-9_.-]+\.(?:webp|png|jpe?g|gif))$/i);
+  if (!m) return null;
+  const avatarDir = path.resolve(UPLOADS_DIR, "avatars");
+  const candidate = path.resolve(avatarDir, path.basename(m[1]));
+  if (!candidate.startsWith(avatarDir + path.sep)) return null;
+  if (!fs.existsSync(candidate) || !fs.statSync(candidate).isFile()) return null;
+  return candidate;
+}
+
 function resolveStaticFile(pathname) {
   let cleanPath;
   try {
@@ -73,15 +83,15 @@ function resolveStaticFile(pathname) {
   const safePath = path.normalize(cleanPath).replace(/^(\.\.[/\\])+/, "");
   if (safePath.startsWith(`${path.sep}assets${path.sep}`) || safePath.startsWith(`assets${path.sep}`)) {
     const distAsset = path.join(ROOT_DIR, "dist", safePath);
-    if (distAsset.startsWith(path.join(ROOT_DIR, "dist")) && fs.existsSync(distAsset) && fs.statSync(distAsset).isFile()) {
+    if (distAsset.startsWith(path.join(ROOT_DIR, "dist") + path.sep) && fs.existsSync(distAsset) && fs.statSync(distAsset).isFile()) {
       return distAsset;
     }
   }
 
-  const fullPath = path.join(ROOT_DIR, safePath);
-  if (!fullPath.startsWith(ROOT_DIR)) return null;
+  const fullPath = path.resolve(ROOT_DIR, safePath.replace(/^[/\\]+/, ""));
+  if (fullPath !== ROOT_DIR && !fullPath.startsWith(ROOT_DIR + path.sep)) return null;
 
-  // Prevent serving internal backend/source files directly
+  // Prevent serving internal backend/source/upload files directly
   const rel = path.relative(ROOT_DIR, fullPath);
   const topSeg = rel.split(path.sep)[0];
   if (
@@ -90,9 +100,13 @@ function resolveStaticFile(pathname) {
       "src",
       "node_modules",
       "cache",
+      "uploads",
+      "data",
+      "docs",
       ".git",
       ".env",
       ".env.example",
+      ".gitignore",
       "index.html",
       "vite.config.js",
       "server.js",
@@ -160,11 +174,18 @@ async function start() {
 
   const server = http.createServer(async (req, res) => {
     try {
-      applySecurityHeaders(res);
-      const urlObj = new URL(
-        req.url || "/",
-        `http://${req.headers.host || "localhost"}`
-      );
+      applySecurityHeaders(req, res);
+      let urlObj;
+      try {
+        urlObj = new URL(
+          req.url || "/",
+          `http://${req.headers.host || "localhost"}`
+        );
+      } catch {
+        res.writeHead(400, { "Content-Type": "text/plain" });
+        res.end("Bad Request");
+        return;
+      }
       const pathname = urlObj.pathname;
 
       if (pathname.startsWith("/api/")) {
@@ -174,14 +195,23 @@ async function start() {
 
       const cdnMatch = pathname.match(/^\/cdn\/media\/([^/]+)$/);
       if (cdnMatch) {
+        if (!checkRateLimit(req, res, "cdn_media", 180, 60_000)) return;
+        let itemId;
+        try {
+          itemId = decodeURIComponent(cdnMatch[1]);
+        } catch {
+          res.writeHead(400, { "Content-Type": "text/plain" });
+          res.end("Bad Request");
+          return;
+        }
         const currentUser = await getCurrentUser(req);
-        await handleCdnMedia(
-          req,
-          res,
-          decodeURIComponent(cdnMatch[1]),
-          urlObj,
-          currentUser
-        );
+        await handleCdnMedia(req, res, itemId, urlObj, currentUser);
+        return;
+      }
+
+      const avatarFile = resolveAvatarFile(pathname);
+      if (avatarFile) {
+        serveCompressedOrStatic(req, res, avatarFile);
         return;
       }
 
